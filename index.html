@@ -214,7 +214,7 @@ body.teacher{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--
 <div id="teacher" class="hide"><div class="wrap">
  <div class="card" id="tsetup"><p class="title">Moving Out</p><h2 style="margin-top:.2em">Sunny Street ☀️: live results</h2>
   <p class="story">Type in your class and click Start. You'll get a student link to share, and this tab becomes your live results window.</p>
-  <label for="tclass">Class</label><br><div class="row" style="align-items:center"><input type="text" id="tclass" placeholder="Year.Class (e.g. 9.1)" autocomplete="off" maxlength="12"><button class="btn" id="tgo">Start</button></div>
+  <label for="tclass">Class</label><br><div class="row" style="align-items:center"><input type="text" id="tclass" placeholder="Year.Class (e.g. 10.6)" autocomplete="off" maxlength="12"><button class="btn" id="tgo">Start</button></div>
   <p class="tnote thint">Results are kept only while this task is running and are removed when you press <b>Clear</b>, or automatically after 24 hours.<br>Nothing is stored online.</p>
   <p class="tnote hide" id="texp">The last class's results were removed automatically after 24 hours.</p>
  </div>
@@ -543,7 +543,7 @@ function imgTag(id,emoji,cls){return '<img src="'+IMG[id]+'" alt=""'+(cls?' clas
 function L(){return S.level}
 
 /* ===================== QUESTIONS ===================== */
-const FINES=[0,100,250,400],MAXFINE=500,MARKS=[1,0.75,0.5,0.25];
+const FINES=[0,100,250,400],MAXFINE=1000,MARKS=[1,0.75,0.5,0.25];
 function ask(q){return new Promise(resolve=>{
  const c=card('<div class="qtext">'+q.text+'</div><div class="ans">'+(q.pre?'<span class="pre">'+q.pre+'</span>':"")+'<input class="num" inputmode="decimal" autocomplete="off" aria-label="Your answer"><button class="btn chk">Check</button>'+(S.mode==="Practice"&&q.hint?'<button class="btn white how">Show me how</button>':"")+'</div><div class="tries muted" style="margin-top:6px;font-weight:700">Try 1 of 4'+(q.final?"":" · Right first time = no fine")+'</div><div class="fbx"></div>',"q");
  const inp=c.querySelector("input"),chk=c.querySelector(".chk"),fbx=c.querySelector(".fbx"),how=c.querySelector(".how"),tr=c.querySelector(".tries");let tries=0,usedHow=false;
@@ -567,7 +567,7 @@ function ask(q){return new Promise(resolve=>{
   if(S.stage>=0){const st=S.scores[S.stage];st.got+=score;st.of+=1}
   const fine=ok?FINES[tries-1]:MAXFINE;let html;
   if(ok)html='<div class="fb good">✅ Correct'+(tries>1?" on try "+tries:"")+'! '+(q.explain?'<span class="muted">'+q.explain+'</span>':"")+(fine?'<br>💸 '+You()+' pay a <b>$'+fine+'</b> fine for needing '+tries+' tries.':"")+'</div>';
-  else html='<div class="fb bad">❌ The answer is <b>'+(q.pre||"")+n(q.ans)+'</b>. '+(q.explain||"")+'<br>💸 No correct answer in 4 tries, so '+you()+' pay the maximum fine of <b>$'+MAXFINE+'</b>.</div>';
+  else html='<div class="fb bad">❌ The answer is <b>'+(q.pre||"")+n(q.ans)+'</b>. '+(q.explain||"")+'<br>💸 No correct answer in 4 tries, so '+you()+' pay the maximum fine of <b>'+m(MAXFINE)+'</b>.</div>';
   if(fine)changeBal(-fine,ok?"Fine: correct on try "+tries:"Fine: no correct answer");
   fbx.innerHTML=html;adapt(tries===1&&ok&&!usedHow,ok);save();
   nextBtn("Next",()=>resolve(ok),c)}
@@ -580,10 +580,10 @@ function choose(opts){return new Promise(res=>{const c=card('<div class="choices
  opts.forEach(o=>{const b=document.createElement("button");b.className="choice";b.innerHTML=o.html;b.onclick=()=>{box.querySelectorAll("button").forEach(x=>{x.disabled=true;if(x!==b)x.style.opacity=.4});b.classList.add("picked");res(o.value)};box.appendChild(b)});
  c.scrollIntoView({behavior:"smooth",block:"start"})})}
 let CHOICE_LOCK=null;
-function choosable(opts,body){return new Promise(done=>{const c=card('<p class="muted chnote" style="margin:0 0 8px;font-weight:700">🔁 You can change your mind until you check your first answer.</p><div class="choices"></div>');const box=c.querySelector(".choices");let gen=0;const btns=[];
+function choosable(opts,body){const parentLock=CHOICE_LOCK;return new Promise(done=>{const c=card('<p class="muted chnote" style="margin:0 0 8px;font-weight:700">🔁 You can change your mind until you check your first answer.</p><div class="choices"></div>');const box=c.querySelector(".choices");let gen=0;const btns=[];
  opts.forEach(o=>{const b=document.createElement("button");b.className="choice";b.innerHTML=o.html;b.onclick=()=>{if(b.classList.contains("picked"))return;btns.forEach(x=>{x.classList.remove("picked");x.style.opacity=x===b?1:.6});b.classList.add("picked");start(o.value)};btns.push(b);box.appendChild(b)});
  function start(v){const my=++gen;while(c.nextSibling)c.nextSibling.remove();
-  CHOICE_LOCK=()=>{btns.forEach(x=>{x.disabled=true;if(!x.classList.contains("picked"))x.style.opacity=.4});c.querySelector(".chnote").textContent="🔒 Choice locked in."};
+  CHOICE_LOCK=()=>{if(parentLock)parentLock();btns.forEach(x=>{x.disabled=true;if(!x.classList.contains("picked"))x.style.opacity=.4});c.querySelector(".chnote").textContent="🔒 Choice locked in."};
   Promise.resolve(body(v)).then(r=>{if(my===gen)done(r)})}
  c.scrollIntoView({behavior:"smooth",block:"start"})})}
 
@@ -711,11 +711,11 @@ async function startScreen(){clear();
  const mp=c.querySelector(".modepick");mp.classList.remove("hide");mp.classList.add("fadein");
  mp.querySelectorAll(".choice").forEach(b=>b.onclick=()=>howItWorks(b.dataset.p))}
 async function howItWorks(play){clear();
- const c=card('<span class="tag teal">'+(play==="Pairs"?"🧑‍🤝‍🧑 Pairs":"🧍 Solo")+'</span><div class="rv"><h2 style="margin-top:.4em">How it works</h2><ul class="list"><li>⏱️ You have <b>4 minutes</b> to build your avatar.</li><li>🗺️ Walk to <b>6 places</b> and make money choices.</li><li>🧮 Use the <b>calculator</b> in the corner.</li><li>💸 <b>4 tries</b> per question. Right first time = no fine. Then <b>$100</b>, <b>$250</b>, <b>$400</b> or <b>$500</b> if you never get it.</li><li>🧹 Do your <b>chores</b>. Skipping them costs money!</li><li>🫙 At the end, work out your <b>final savings</b>.</li><li>⚠️ Play in one go and don\'t close the tab!</li></ul></div><div class="row hide" id="hw"><button class="btn white" id="hwb">⬅ Back</button><button class="btn teal" id="gotit">Got it ➜</button></div>');
+ const c=card('<span class="tag teal">'+(play==="Pairs"?"🧑‍🤝‍🧑 Pairs":"🧍 Solo")+'</span><div class="rv"><h2 style="margin-top:.4em">How it works</h2><ul class="list"><li>⏱️ You have <b>4 minutes</b> to build your avatar.</li><li>🗺️ Walk to <b>6 places</b> and make money choices.</li><li>🧮 Use the <b>calculator</b> in the corner.</li><li>💸 <b>4 tries</b> per question. Right first time = no fine. Then <b>$100</b>, <b>$250</b>, <b>$400</b> or <b>$1,000</b> if you never get it.</li><li>🧹 Do your <b>chores</b>. Skipping them costs money!</li><li>🫙 At the end, work out your <b>final savings</b>.</li><li>⚠️ Play in one go and don\'t close the tab!</li></ul></div><div class="row hide" id="hw"><button class="btn white" id="hwb">⬅ Back</button><button class="btn teal" id="gotit">Got it ➜</button></div>');
  await revealWords(c.querySelector(".rv"));
  const r=$("#hw");r.classList.remove("hide");r.classList.add("fadein");$("#hwb").onclick=startScreen;$("#gotit").onclick=()=>who(play);setTimeout(()=>{const g=$("#gotit");if(g)g.focus({preventScroll:true})},100)}
 function who(play){clear();const two=play==="Pairs";
- const c=card('<h2>'+(two?"Who's playing?":"Who are you?")+'</h2><div class="row"><label>'+(two?"Player 1 first name":"First name")+'<br><input type="text" id="n1" autocomplete="off" maxlength="20"></label>'+(two?'<label>Player 2 first name<br><input type="text" id="n2" autocomplete="off" maxlength="20"></label>':"")+(LINKCLS?'<span class="pill" style="align-self:center">Class: '+esc(LINKCLS)+'</span>':'<label>Class<br><input type="text" id="cl" placeholder="Year.Class (e.g. 9.1)" autocomplete="off" maxlength="12" style="width:200px"></label>')+'</div><p></p><div class="row"><button class="btn white" id="back">⬅ Back</button><button class="btn" id="go" disabled>Next ➜</button> <span id="msg" class="muted"></span></div>');
+ const c=card('<h2>'+(two?"Who's playing?":"Who are you?")+'</h2><div class="row"><label>'+(two?"Player 1 first name":"First name")+'<br><input type="text" id="n1" autocomplete="off" maxlength="20"></label>'+(two?'<label>Player 2 first name<br><input type="text" id="n2" autocomplete="off" maxlength="20"></label>':"")+(LINKCLS?'<span class="pill" style="align-self:center">Class: '+esc(LINKCLS)+'</span>':'<label>Class<br><input type="text" id="cl" placeholder="Year.Class (e.g. 10.6)" autocomplete="off" maxlength="12" style="width:200px"></label>')+'</div><p></p><div class="row"><button class="btn white" id="back">⬅ Back</button><button class="btn" id="go" disabled>Next ➜</button> <span id="msg" class="muted"></span></div>');
  const ins=[...c.querySelectorAll("input")],go=$("#go");const upd=()=>go.disabled=!ins.every(i=>i.value.trim());ins.forEach(i=>{i.oninput=upd;i.onkeydown=e=>{if(e.key==="Enter"&&!go.disabled){e.preventDefault();go.click()}}});ins[0].focus();
  $("#back").onclick=startScreen;
  go.onclick=async()=>{go.disabled=true;
@@ -795,7 +795,7 @@ async function runStage(i){
 
 async function stagePay(){stageHead(0,"You've got a job as a cashier at Ashdale Fresh, earning <b>$"+W.rate+" per hour</b>.");
  story("Will "+you()+" work <b>normal hours</b> or pick up <b>extra shifts</b>?");
- S.choices.job=await choose(Object.entries(W.jobs).map(([k,j])=>({value:k,html:'<div class="emoji">'+j.emoji+'</div><b>'+j.label+'</b><small>'+j.desc+'</small>'})));save();
+ await choosable(Object.entries(W.jobs).map(([k,j])=>({value:k,html:'<div class="emoji">'+j.emoji+'</div><b>'+j.label+'</b><small>'+j.desc+'</small>'})),async v=>{S.choices.job=v;save();
  const h=hours(),r=W.rate,wk=h*r,tax=wk/10,home=wk-tax;
  await ask({text:"You work <b>"+h+" hours</b> at <b>$"+r+" per hour</b>. How much do you earn per week?"+(L()===1?"<br><span class=muted>"+h+" × $"+r+" = ?</span>":""),pre:"$",ans:wk,hint:"Multiply the hours by the pay per hour: "+h+" × "+r+".",explain:h+" × $"+r+" = "+m(wk)});
  if(L()===1){await ask({text:"<b>10%</b> of your pay goes to tax. Find 10% of "+m(wk)+". (10% = ÷ 10)",pre:"$",ans:tax,hint:"Divide by 10: "+n(wk)+" ÷ 10.",explain:m(wk)+" ÷ 10 = "+m(tax)});
@@ -809,7 +809,7 @@ async function stagePay(){stageHead(0,"You've got a job as a cashier at Ashdale 
  await ask({text:"Add up your bills. What is your <b>monthly budget</b>? (take-home per month − bills)",pre:"$",ans:b,hint:"Bills: "+W.bills.map(x=>"$"+x[1]).join(" + ")+". Then take that away from your monthly take-home pay.",explain:"Bills = "+m(tot)+"; "+m(takeHomeMonth())+" − "+m(tot)+" = "+m(b)});
  const r30=b/10*3;
  await ask({text:"You want to spend <b>30%</b> of your monthly budget on rent. What is 30% of "+m(b)+"? (Find 10%, then × 3)",pre:"$",ans:r30,hint:"10% = "+n(b)+" ÷ 10. Then × 3.",explain:"10% = "+m(b/10)+"; × 3 = "+m(r30)});
- S.rentBudget=r30;save()}
+ S.rentBudget=r30;save()})}
 
 async function stageRental(){stageHead(1,"Three housemates need a 3-bedroom rental. Everything is split <b>3 ways</b>.");
  story("Your rent budget is <b>"+m(S.rentBudget)+"</b> per month. Pick a rental:");
@@ -828,15 +828,15 @@ async function stageRental(){stageHead(1,"Three housemates need a 3-bedroom rent
 
 async function stageHome(){stageHead(2,"Furnish your room and do the first grocery shop.");
  story("You need a bed, bedspread, sheets, pillows, curtains and towels. Where will "+you()+" buy them?");
- S.choices.furn=await choose(Object.entries(W.furn).map(([k,f])=>({value:k,html:'<div class="emoji">'+f.emoji+'</div><b>'+f.label+'</b><small>'+f.items.map(i=>i[0]+" $"+i[1]).join(" · ")+'</small>'})));save();
+ await choosable(Object.entries(W.furn).map(([k,f])=>({value:k,html:'<div class="emoji">'+f.emoji+'</div><b>'+f.label+'</b><small>'+f.items.map(i=>i[0]+" $"+i[1]).join(" · ")+'</small>'})),async v=>{S.choices.furn=v;save();
  const F=W.furn[S.choices.furn];
  card('<h3>'+F.label+'</h3><table class="tbl"><tr><th>Item</th><th class="r">Price each</th><th class="r">Quantity</th></tr>'+F.items.map(([a,p,q])=>'<tr><td>'+a+'</td><td class="r">$'+p+'</td><td class="r">'+q+'</td></tr>').join("")+'</table>');
  if(L()===1){const [a,p,q]=F.items[2];await ask({text:"Sheet sets are <b>$"+p+"</b> each and you need <b>"+q+"</b>. How much is that?",pre:"$",ans:p*q,hint:p+" × "+q+".",explain:"$"+p+" × "+q+" = "+m(p*q)});
   await ask({text:"Now add everything up: "+F.items.map(([a,p,q])=>q>1?"$"+p+"×"+q:"$"+p).join(" + ")+". What is the total?",pre:"$",ans:F.total,hint:"Do each price × quantity, then add them all.",explain:"Total = "+m(F.total)})}
  else await ask({text:"What is the <b>total cost</b> of your furniture?"+(L()===3?" <span class=muted>(Watch the quantities!)</span>":""),pre:"$",ans:F.total,hint:"For each row do price × quantity, then add all the rows.",explain:F.items.map(([a,p,q])=>"$"+p+"×"+q).join(" + ")+" = "+m(F.total)});
- changeBal(-F.total,"Furniture");save();
+ changeBal(-F.total,"Furniture");save()});
  story("Now the <b>weekly grocery shop</b> for all three housemates. Which shop?");
- S.choices.groc=await choose(Object.entries(W.groc).map(([k,g])=>({value:k,html:'<div class="emoji">'+g.emoji+'</div><b>'+g.label+'</b><small>'+(k==="budget"?"Home brand items and specials":"The brands you like, no specials")+'</small>'})));save();
+ await choosable(Object.entries(W.groc).map(([k,g])=>({value:k,html:'<div class="emoji">'+g.emoji+'</div><b>'+g.label+'</b><small>'+(k==="budget"?"Home brand items and specials":"The brands you like, no specials")+'</small>'})),async v=>{S.choices.groc=v;save();
  const G=W.groc[S.choices.groc];
  card('<h3>'+G.label+': shopping list</h3><table class="tbl"><tr><th>Item</th><th class="r">Price</th><th class="r">Quantity</th>'+(L()===1?'<th class="r">Cost</th>':"")+'</tr>'+G.items.map(([a,p,q,d],i)=>'<tr><td>'+a+(d&&d!=="per kg"?' <span class="tag coral">'+d+'</span>':"")+'</td><td class="r">'+(p==null?"":"$"+p+(d==="per kg"?" per kg":""))+'</td><td class="r">'+q+'</td>'+(L()===1?'<td class="r">'+(i===5?"?":"$"+G.costs[i])+'</td>':"")+'</tr>').join("")+'</table><p class="muted">"2 for $X" = pay $X for two. "BUY 1 GET 1 FREE" = two for the price of one. "per kg" = price for 1 kilogram.</p>');
  if(L()===1){const pd=G.items[5][3];await ask({text:"Pasta: you need <b>4</b> packets. "+(pd?"The deal is <b>"+pd+"</b>.":"Each packet is <b>$"+G.items[5][1]+"</b>.")+" How much is the pasta?",pre:"$",ans:G.costs[5],hint:pd?"4 packets = two lots of 2.":"4 × $"+G.items[5][1]+".",explain:"Pasta = "+m(G.costs[5])});
@@ -845,7 +845,7 @@ async function stageHome(){stageHead(2,"Furnish your room and do the first groce
  else{await ask({text:"What is the <b>total</b> for the week?",pre:"$",ans:G.total,hint:"Price × quantity for each row (careful with the deals), then add.",explain:G.costs.map(x=>"$"+x).join(" + ")+" = "+m(G.total)});
   if(L()===2)await ask({text:"Split <b>3 ways</b>. How much do you pay per week?",pre:"$",ans:G.share,hint:"Total ÷ 3.",explain:m(G.total)+" ÷ 3 = "+m(G.share)});
   else await ask({text:"You pay a third. How much do you spend on groceries per <b>month</b>? (÷ 3, × 52, ÷ 12)",pre:"$",ans:G.month,hint:"Weekly share = total ÷ 3. Then × 52 ÷ 12.",explain:m(G.total)+" ÷ 3 = "+m(G.share)+"; × 52 ÷ 12 = "+m(G.month)})}
- save()}
+ save()})}
 
 async function stageCar(){stageHead(3,"How will "+you()+" get to work? Car or train?");
  const cb=monthlyBudget()*0.15;S.carBudget=cb;
@@ -868,22 +868,22 @@ async function stageCar(){stageHead(3,"How will "+you()+" get to work? Car or tr
 
 async function stageBF(){stageHead(4,"It's Black Friday at the mall! Sales everywhere…");
  story("Shop the sales, or keep your savings safe?");
- const c=await choose([{value:"shop",html:'<div class="emoji">🛍️</div><b>Go shopping</b><small>Pick 2 things on sale</small>'},{value:"save",html:'<div class="emoji">🐷</div><b>Save the money</b><small>Keep your savings for later</small>'}]);
- S.choices.bf=c;save();
+ await choosable([{value:"shop",html:'<div class="emoji">🛍️</div><b>Go shopping</b><small>Pick 2 things on sale</small>'},{value:"save",html:'<div class="emoji">🐷</div><b>Save the money</b><small>Keep your savings for later</small>'}],async c=>{
+ S.choices.bf=c;S.choices.bfItems=null;save();const OUTER=CHOICE_LOCK;
  if(c==="save"){await ask({text:"Instead, you put <b>$"+W.save40+" a week</b> aside for <b>"+W.weeks+" weeks</b>. How much is that?",pre:"$",ans:W.save40*W.weeks,hint:W.save40+" × "+W.weeks+".",explain:"$"+W.save40+" × "+W.weeks+" = "+m(W.save40*W.weeks)});
   story("Smart move. Your savings stay safe 🐷");save();return}
  story("Pick <b>two</b> items. You can tap a chosen item to swap it until you check your first answer.");
  const cc=card('<div class="choices"></div>');const box=cc.querySelector(".choices");const sel=[],btns=[];let gen=0;
  await new Promise(done=>{
-  const reset=()=>{gen++;CHOICE_LOCK=null;while(cc.nextSibling)cc.nextSibling.remove()};
+  const reset=()=>{gen++;CHOICE_LOCK=OUTER;S.choices.bfItems=null;while(cc.nextSibling)cc.nextSibling.remove()};
   const go=()=>{const my=++gen;while(cc.nextSibling)cc.nextSibling.remove();S.choices.bfItems=sel.slice();save();
-   CHOICE_LOCK=()=>{btns.forEach((x,j)=>{x.disabled=true;x.style.opacity=sel.includes(j)?1:.4})};
+   CHOICE_LOCK=()=>{if(OUTER)OUTER();btns.forEach((x,j)=>{x.disabled=true;x.style.opacity=sel.includes(j)?1:.4})};
    bfQs(sel.slice()).then(()=>{if(my===gen)done()})};
   W.bf.forEach(([nm,e,p,o],i)=>{const b=document.createElement("button");b.className="choice";b.innerHTML=imgTag("bf_"+BFIMG[nm],e,"bfimg")+'<b>'+nm+'</b><div class="big">$'+p+'</div><span class="tag coral">'+o+'% OFF</span>';
    b.onclick=()=>{const k=sel.indexOf(i);
     if(k>=0){sel.splice(k,1);b.classList.remove("picked");reset();btns.forEach(x=>x.style.opacity=1);return}
     if(sel.length>=2)return;sel.push(i);b.classList.add("picked");
-    if(sel.length===2){btns.forEach((x,j)=>x.style.opacity=sel.includes(j)?1:.6);go()}};btns.push(b);box.appendChild(b)})});
+    if(sel.length===2){btns.forEach((x,j)=>x.style.opacity=sel.includes(j)?1:.6);go()}};btns.push(b);box.appendChild(b)})});});
  save()}
 async function bfQs(sel){
  for(const i of sel){const [nm,e,p,o]=W.bf[i];const ten=p/10,k=o/10,sv=ten*k,pay=p-sv;
@@ -896,9 +896,9 @@ async function bfQs(sel){
 
 async function stageBudget(){stageHead(5,"Back home. Six months in, it's time to sort out your monthly budget.");
  story("Keep or cancel your <b>optional</b> bills ("+W.bills.filter(b=>b[2]==="Optional").map(b=>b[0].toLowerCase()+" $"+b[1]).join(", ")+")?");
- S.choices.optional=await choose([{value:"keep",html:'<div class="emoji">🏋️</div><b>Keep them</b><small>Gym, music and movies stay</small>'},{value:"cancel",html:'<div class="emoji">✂️</div><b>Cancel them</b><small>Save money every month</small>'}]);
+ await choosable([{value:"keep",html:'<div class="emoji">🏋️</div><b>Keep them</b><small>Gym, music and movies stay</small>'},{value:"cancel",html:'<div class="emoji">✂️</div><b>Cancel them</b><small>Save money every month</small>'}],async v=>{S.choices.optional=v;save();
  story("What kind of weekend life do "+you()+" want?");
- S.choices.life=await choose(Object.entries(W.life).map(([k,l])=>({value:k,html:'<div class="emoji">'+l.emoji+'</div><b>'+l.label+'</b><small>'+l.desc+'</small><div class="big">$'+l.pw+' per week</div>'})));save();
+ await choosable(Object.entries(W.life).map(([k,l])=>({value:k,html:'<div class="emoji">'+l.emoji+'</div><b>'+l.label+'</b><small>'+l.desc+'</small><div class="big">$'+l.pw+' per week</div>'})),async v=>{S.choices.life=v;save();
  const lw=W.life[S.choices.life].pw,lm=lw*52/12;
  if(L()===1){await ask({text:"$"+lw+" per week × 52 = ? (spending for a year)",pre:"$",ans:lw*52,hint:lw+" × 52.",explain:"$"+lw+" × 52 = "+m(lw*52)});
   await ask({text:m(lw*52)+" ÷ 12 = ? (per month)",pre:"$",ans:lm,hint:"Divide by 12.",explain:m(lw*52)+" ÷ 12 = "+m(lm)})}
@@ -911,7 +911,7 @@ async function stageBudget(){stageHead(5,"Back home. Six months in, it's time to
  else{await ask({text:"What is the <b>total</b> of your monthly bills?",pre:"$",ans:tot,hint:"Add every row in the expense column.",explain:"Total = "+m(tot)});
   await ask({text:"How much money is <b>left</b> each month?",pre:"$",ans:left,hint:"Take-home pay − total bills.",explain:m(pay)+" − "+m(tot)+" = "+m(left)})}
  await ask({text:"This happens for the <b>next 6 months</b>. How much does that "+(left>=0?"add to":"take from")+" your savings? (money left × 6)",pre:"$",ans:Math.abs(r2(left)*6),hint:"Money left each month × 6"+(left<0?" (it's a loss, so just type the amount)":"")+".",explain:m(Math.abs(left))+" × 6 = "+m(Math.abs(r2(left)*6))});
- changeBal(r2(left)*6,"6 months of budget");save()}
+ changeBal(r2(left)*6,"6 months of budget");save()})})}
 
 /* ===================== QUESTION BANK (one extra question per stage, picked at random each game) ===================== */
 function stageBank(i){const l=L(),h=hours(),r=W.rate,wk=h*r,home=wk*0.9,c=S.choices;
