@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving Out: Sunny Street</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2d42;--paper:#fffdf6;--cream:#fff4d6;--sky1:#a8dcff;--sky2:#fff3d4;--coral:#ff6b6b;--teal:#1fb5a8;--sun:#ffbf3c;--grape:#7d5ba6;--leaf:#5bb450;--muted:#5e6472;--good:#dff5e1;--bad:#ffe1e1;--hint:#fff3c4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--sky2) 100%) fixed;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:.15em 0 .45em}
+h1{font-size:2.4rem}h2{font-size:1.6rem}h3{font-size:1.2rem}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid #ff8a3c;outline-offset:3px;animation:focuspulse 1.2s ease-in-out infinite}
+@keyframes focuspulse{0%,100%{outline-color:rgba(255,138,60,1);outline-offset:2px}50%{outline-color:rgba(255,138,60,.3);outline-offset:6px}}
+input:focus{outline:3px solid #ff8a3c;outline-offset:3px;animation:focuspulse 1.2s ease-in-out infinite}
+.rw{opacity:0;transition:opacity .3s}.rw.on{opacity:1}
+.rv .list{list-style:none;padding-left:0}.rv .list li{margin:.25em 0}
+.fadein{animation:fadein .5s both}@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.wrap{max-width:960px;margin:0 auto;padding:14px}
+#app{padding-bottom:120px}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;padding:18px 20px;margin:14px 0;box-shadow:5px 5px 0 var(--ink)}
+.btn{background:var(--coral);color:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:10px 22px;font-weight:800;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.teal{background:var(--teal)}.btn.sun{background:var(--sun);color:var(--ink)}.btn.white{background:#fff;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+label{font-weight:800;font-size:.95rem}
+input[type=text],input.num{font:inherit;font-weight:700;padding:9px 12px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+input.num{width:170px;text-align:right}
+.title{font-family:"Baloo 2",Nunito,sans-serif;font-weight:800;font-size:3rem;line-height:1;margin:0;color:var(--ink);text-shadow:3px 3px 0 var(--sun)}
+.tag{display:inline-block;background:var(--sun);border:2px solid var(--ink);border-radius:999px;padding:2px 12px;font-weight:800;font-size:.8rem;letter-spacing:.04em}
+.tag.coral{background:var(--coral);color:#fff}.tag.teal{background:var(--teal);color:#fff}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:2.5px solid var(--ink)}
+.top .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px}
+.who{display:flex;align-items:center;gap:6px;font-weight:800}
+.who svg{width:26px;height:54px}
+.jar{display:flex;align-items:center;gap:6px;font-weight:800;background:var(--good);border:2px solid var(--ink);border-radius:12px;padding:3px 12px}
+.jar.low{background:var(--bad)}
+.pill{font-size:.85rem;font-weight:800;padding:3px 10px;border-radius:999px;border:2px solid var(--ink);background:#fff}
+.steps{display:flex;gap:4px;margin-left:auto}
+.steps span{width:26px;height:10px;border-radius:5px;border:2px solid var(--ink);background:#fff}
+.steps span.done{background:var(--leaf)}.steps span.now{background:var(--sun)}
+.pop{animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.15)}}
+/* map */
+.mapbox{border:2.5px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);background:#bfe8a8;margin:14px 0;position:relative}
+.mapbox svg{display:block;width:100%;height:auto}
+.mapcap{position:absolute;left:12px;top:10px;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:4px 12px;font-weight:800;box-shadow:2px 2px 0 var(--ink)}
+.walker.walking .bob{animation:bob .35s infinite alternate ease-in-out}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.cloud{animation:drift 60s linear infinite}
+@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(1200px)}}
+/* stage panel */
+.stagehead{display:flex;gap:14px;align-items:center;border:2.5px solid var(--ink);border-radius:18px;padding:12px 16px;margin-top:14px;box-shadow:5px 5px 0 var(--ink);color:var(--ink)}
+.stagehead .ico{font-size:2.4rem}
+.stagehead small{font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.stagehead h2{margin:0}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.choice{text-align:left;background:#fff;border:2.5px solid var(--ink);border-radius:16px;padding:12px;box-shadow:3px 3px 0 var(--ink);transition:transform .1s}
+.choice:hover:not(:disabled){transform:translate(-2px,-2px) rotate(-.5deg);box-shadow:5px 5px 0 var(--ink)}
+.choice:disabled{cursor:default}
+.choice.picked{background:var(--good)}
+.choice img{width:100%;height:130px;object-fit:cover;border-radius:10px;border:2px solid var(--ink);background:#eee}
+.choice .big{font-family:"Baloo 2",Nunito,sans-serif;font-size:1.4rem;font-weight:800;color:var(--teal)}
+.choice .emoji{font-size:2.2rem}
+.choice img.bfimg{object-fit:contain;background:#fff;height:110px}
+.choice small{display:block;color:var(--muted);font-weight:700}
+.q{border-left-width:10px;border-left-color:var(--teal)}
+.qtext{font-size:1.1rem;font-weight:700}
+.ans{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.ans .pre{font-weight:800;font-size:1.3rem}
+.fb{border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin-top:12px;font-weight:700}
+.fb.good{background:var(--good)}.fb.bad{background:var(--bad)}.fb.hint{background:var(--hint)}
+.tbl{border-collapse:separate;border-spacing:0;width:100%;margin:8px 0;font-size:.97rem;border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{border-bottom:1.5px solid #e4dccb;padding:6px 10px;text-align:left}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.tbl th{background:var(--cream)}
+.tbl .r{text-align:right}
+.tbl .plus{color:#1d7a35;font-weight:800}.tbl .minus{color:#b3261e;font-weight:800}
+.story{font-size:1.08rem;font-weight:600}
+.event{background:#fff7e8;border-style:dashed}
+.muted{color:var(--muted)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.7)}50%{box-shadow:0 0 0 7px rgba(255,107,107,0)}}
+.pulse{animation:pulse 1.1s infinite;border-color:var(--coral)!important}
+/* avatar builder */
+.builder{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start}
+.builder .stage{background:linear-gradient(#d9f0ff,#fff3d4);border:2.5px solid var(--ink);border-radius:16px;display:flex;justify-content:center;padding:10px}
+.builder .stage svg{width:150px;height:315px}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.styles .choice{text-align:center;padding:8px}.styles .choice svg{width:100%;height:130px;display:block;background:linear-gradient(#d9f0ff,#fff3d4);border-radius:10px;border:2px solid var(--ink)}
+.totals{display:grid;gap:8px;margin-top:10px}.totals div{display:flex;justify-content:space-between;align-items:baseline;border:2px solid var(--ink);border-radius:12px;padding:8px 14px;background:#fff}.totals .tin,.totals .tout{font-size:1.35rem;font-weight:800}.totals .tin b{color:#1d7a35}.totals .tout b{color:#b3261e}.totals .tfin{font-size:1.9rem;font-weight:800;background:var(--cream)}
+.chore{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.builder{grid-template-columns:220px 1fr}
+.btabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.btab{border:2px solid var(--ink);border-radius:999px;background:#fff;padding:4px 14px;font-weight:800}
+.btab.sel{background:var(--teal);color:#fff;box-shadow:2px 2px 0 var(--ink)}
+.timer{font-family:"Baloo 2",Nunito,sans-serif;font-weight:800;font-size:1.3rem;background:var(--sun);border:2.5px solid var(--ink);border-radius:14px;padding:2px 14px;box-shadow:3px 3px 0 var(--ink)}
+.timer.low{background:var(--coral);color:#fff;animation:pulse 1.1s infinite}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.opt{border:2px solid var(--ink);border-radius:10px;background:#fff;padding:4px 10px;font-weight:800;min-width:38px;min-height:34px}
+.opt.sel{background:var(--sun);box-shadow:2px 2px 0 var(--ink)}
+.swatch{width:34px;height:34px;padding:0;border-radius:50%}
+.swatch.sel{outline:3px solid var(--ink);outline-offset:2px;box-shadow:none}
+.mates{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.mates figure{margin:0;text-align:center;font-weight:800;font-size:.9rem}
+.mates svg{width:62px;height:130px}
+/* calculator */
+.calcbtn{position:fixed;right:18px;bottom:18px;z-index:20;border-radius:50%;width:62px;height:62px;font-size:1.6rem;background:var(--sun);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.calc{position:fixed;right:18px;bottom:92px;z-index:20;background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;padding:12px;width:250px;box-shadow:5px 5px 0 var(--ink);display:none}
+.calc.open{display:block}
+.calc .disp{font:800 1.3rem Nunito;text-align:right;padding:8px;border:2px solid var(--ink);border-radius:10px;min-height:2.2em;word-break:break-all;margin-bottom:8px;background:#fff}
+.calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.calc .keys button{padding:10px 0;border-radius:10px;border:2px solid var(--ink);background:#fff;font-weight:800}
+.calc .keys button.op{background:var(--cream)}.calc .keys button.eq{background:var(--teal);color:#fff}
+.toast{position:fixed;left:18px;bottom:18px;max-width:calc(100% - 110px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:30;font-weight:800}
+.end{text-align:center}.end .emoji{font-size:4.5rem}
+.hide{display:none!important}
+.list{margin:.3em 0;padding-left:1.2em}
+.modepick{display:flex;gap:14px;flex-wrap:wrap}
+.modepick .choice{flex:1;min-width:200px;text-align:center}
+@media (max-width:640px){body{font-size:16px}.title{font-size:2.2rem}.steps{display:none}input.num{width:140px}.builder{grid-template-columns:1fr}.builder .stage svg{width:110px;height:231px}}
+@media (max-width:640px){.timer{position:fixed;right:12px;top:12px;z-index:25}}
+.tourdim{position:fixed;inset:0;background:rgba(43,45,66,.55);z-index:19}
+.tourbub{position:fixed;right:18px;bottom:96px;z-index:22;max-width:300px;background:var(--paper);border:2.5px solid var(--ink);border-radius:16px;padding:14px 16px;box-shadow:5px 5px 0 var(--ink);font-weight:700}
+.tourbub.side{right:290px}
+.calcbtn.spot{animation:pulse 1.1s infinite;z-index:21}.calc.spot{z-index:21}
+.calc .keys button.keyflash{background:var(--sun)}
+@media (max-width:640px){.tourbub.side{right:auto;left:10px;bottom:auto;top:70px;max-width:calc(100% - 20px)}}
+/* live: top banner */
+.top .wrap{max-width:1500px;flex-wrap:nowrap;gap:10px}
+.top .steps{margin-left:auto}
+.sendst{font-size:.85rem;font-weight:800;padding:3px 10px;border-radius:999px;border:2px solid var(--ink);background:var(--good);white-space:nowrap}
+.sendst.wait{background:var(--hint)}
+.gtimer{white-space:nowrap;font-variant-numeric:tabular-nums}
+.endbtn{padding:5px 12px;font-size:.85rem;white-space:nowrap;box-shadow:2px 2px 0 var(--ink)}
+.top .brk{display:none}
+.sendline{font-weight:800;color:var(--ink);background:var(--good);border:2px solid var(--ink);border-radius:12px;padding:6px 12px;display:inline-block}
+.sendline.wait{background:var(--hint)}
+@media (max-width:1320px){.top .wrap{gap:7px;padding:6px 10px}.top .who,.top .jar,.top .pill,.sendst,.endbtn{font-size:.78rem}.jar{padding:2px 8px}.steps span{width:18px}}
+@media (max-width:1100px){.top .who,.top .jar,.top .pill,.sendst,.endbtn{font-size:.72rem}.who svg{width:20px;height:42px}.steps span{width:14px}}
+@media (max-width:760px){.top .wrap{flex-wrap:wrap;row-gap:5px;column-gap:6px;padding:5px 8px}
+ .top .brk{display:block;flex-basis:100%;height:0;order:4}
+ .top .who{order:1}.top .sendst{order:2}.top .steps{order:3;display:flex!important}.top .jar{order:5}.top #lvl{order:6}.top .gtimer{order:7}.top .endbtn{order:8}
+ .who svg{width:16px;height:34px}.steps span{width:11px;height:9px}
+ .top .who{flex:1 1 0;min-width:0}.top .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ .top .jw{display:none}.endbtn{white-space:normal;line-height:1.1;max-width:40vw;text-align:center;margin-left:auto}
+ .top .who,.top .jar,.top .pill,.sendst,.endbtn{font-size:.68rem}.top .pill,.top .jar,.sendst{padding:1px 6px}.endbtn{padding:3px 8px;min-height:30px}}
+@media (max-width:360px){.top .who,.top .jar,.top .pill,.sendst,.endbtn{font-size:.62rem}}
+.modalbg{position:fixed;inset:0;background:rgba(43,45,66,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
+.modal{max-width:460px;width:100%}
+/* teacher window */
+body.teacher{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--sky2) 100%) fixed}
+#teacher .wrap{max-width:1500px}
+.tnote{color:var(--muted);font-weight:700;margin:.5em 0 0}
+.thint{font-size:.9rem}
+#tclass{font-size:1.1rem;width:230px;max-width:100%}
+#tsetup{max-width:820px;margin-left:auto;margin-right:auto}
+.linkrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#tlinkbox{flex:1;min-width:220px;font:inherit;font-weight:700;font-size:16px;padding:9px 12px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+.conn{font-weight:800}.conn.live{color:#1d7a35}.conn.wait{color:#b36b00}.conn.off{color:#b3261e}
+.tbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--ink);border-radius:12px;background:#fff;margin-top:10px}
+#ttable{border-collapse:separate;border-spacing:0;width:100%;font-size:.86rem}
+#ttable th,#ttable td{padding:5px 6px;border-bottom:1.5px solid #e4dccb;text-align:left;white-space:nowrap}
+#ttable th{background:var(--cream);position:sticky;top:0;white-space:normal;vertical-align:bottom}
+#ttable th .sortbtn{white-space:normal;text-align:left;line-height:1.15}
+#ttable td{font-variant-numeric:tabular-nums}
+#ttable .namecol{position:sticky;left:0;background:#fff;z-index:1;border-right:1.5px solid #e4dccb}
+#ttable th.namecol{background:var(--cream);z-index:2}
+.sortbtn{background:none;border:0;padding:4px 2px;font-weight:800;font-size:.84rem;min-height:36px;white-space:nowrap}
+.arr{font-size:.75rem}.arr.faint{opacity:.35}
+#ttable td.bg{background:#b7e1cd}#ttable td.bo{background:#fcd9a8}#ttable td.br{background:#f4c7c3}
+#ttable td.nd{color:var(--muted);font-style:italic}
+#ttable td.empty{white-space:normal;color:var(--muted);text-align:center;padding:18px}
+.tconfirm{background:var(--bad);border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:700}
+@media (max-width:640px){#tlive .tbtns .btn{padding:9px 14px}#ttable{font-size:.82rem}}
+@media print{@page{size:A4 landscape;margin:8mm}
+ body.teacher{background:#fff!important}
+ body.teacher *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.teacher #tsetup,body.teacher .noprint,body.teacher #calcbtn,body.teacher #calc,body.teacher #top,body.teacher #app{display:none!important}
+ body.teacher #teacher .card{border:0;box-shadow:none;padding:0;margin:0}
+ .tscroll{overflow:visible;border:0}
+ #ttable{font-size:7.6pt;width:100%;table-layout:auto}
+ #ttable th,#ttable td{padding:2px 3px;white-space:normal}
+ .sortbtn{font-size:7.6pt;min-height:0;padding:0;white-space:normal;text-align:left}
+ .arr{display:none}
+ #ttable .namecol,#ttable th{position:static}
+ .printhead{display:block!important;font-weight:800;margin:0 0 4px}}
+.printhead{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top hide" id="top"><div class="wrap">
+  <div class="who" id="who"></div>
+  <span class="jar" id="jar">🫙 $0</span>
+  <span class="pill" id="lvl"></span>
+  <span class="sendst hide" id="sendst" role="status"></span>
+  <div class="steps" id="steps"></div>
+  <span class="brk"></span>
+  <span class="pill gtimer" id="gtimer">⏱ 0:00</span>
+  <button class="btn endbtn hide" id="endbtn">End my task, and send my scores</button>
+</div></div>
+<div id="teacher" class="hide"><div class="wrap">
+ <div class="card" id="tsetup"><p class="title">Moving Out</p><h2 style="margin-top:.2em">Sunny Street ☀️: live results</h2>
+  <p class="story">Type in your class and click Start. You'll get a student link to share, and this tab becomes your live results window.</p>
+  <label for="tclass">Class</label><br><div class="row" style="align-items:center"><input type="text" id="tclass" placeholder="Year.Class (e.g. 9.1)" autocomplete="off" maxlength="12"><button class="btn" id="tgo">Start</button></div>
+  <p class="tnote thint">Results are kept only while this task is running and are removed when you press <b>Clear</b>, or automatically after 24 hours.<br>Nothing is stored online.</p>
+  <p class="tnote hide" id="texp">The last class's results were removed automatically after 24 hours.</p>
+ </div>
+ <div id="tlive" class="hide">
+  <div class="card noprint"><h2 style="margin:0 0 .3em">Share this link with <span id="tcls"></span></h2>
+   <p class="story" style="margin-top:0">Display this link or paste it into Teams, Connect or OneNote. Keep this tab open during the lesson.</p>
+   <div class="linkrow"><input id="tlinkbox" readonly aria-label="Student link"><button class="btn teal" id="tcopy">Copy</button></div>
+   <p class="tnote hide" id="ttaken">This room code is busy on another screen. <button class="btn white" id="tnewroom">Use a new room code</button> (this changes the student link)</p>
+   <p class="tnote hide" id="tlib">The live connection hasn't loaded yet. Check the internet connection; this page keeps trying.</p>
+  </div>
+  <div class="card"><p class="printhead" id="tprinthead"></p>
+   <div class="tbar noprint"><div><span class="conn wait" id="tconn">● Connecting…</span> · <b id="tcount">0 joined · 0 finished</b><div class="tnote" style="margin:2px 0 0">Keep this tab open during the lesson. Click a column heading to sort.</div></div>
+    <div class="tbtns"><button class="btn teal" id="tdl">Download results</button><button class="btn white" id="tprint">Print</button><button class="btn white" id="tclear">Clear</button></div></div>
+   <div class="tconfirm hide noprint" id="tconfirm">Clear all results for this class? Download them first if you need them. This can't be undone. <div class="row" style="margin-top:8px"><button class="btn" id="tyes">Yes, clear</button><button class="btn white" id="tno">Cancel</button></div></div>
+   <div class="tscroll"><table id="ttable"></table></div>
+  </div>
+ </div>
+</div></div>
+<div class="wrap" id="app"></div>
+<button class="calcbtn hide" id="calcbtn" aria-label="Open calculator" title="Calculator">🧮</button>
+<div class="calc" id="calc" role="dialog" aria-label="Calculator"><div class="disp" id="cdisp">0</div><div class="keys" id="ckeys"></div></div>
+<script>
+/* ===================== HELPERS ===================== */
+function r2(x){return Math.round(x*100)/100}
+function m(x){x=r2(x);const neg=x<0;x=Math.abs(x);const s=x.toLocaleString("en-AU",{minimumFractionDigits:Number.isInteger(x)?0:2,maximumFractionDigits:2});return (neg?"−$":"$")+s}
+function n(x){return r2(x).toLocaleString("en-AU",{maximumFractionDigits:2})}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function parseNum(s){s=String(s).replace(/[$,\s]/g,"").replace("−","-");if(s===""||isNaN(Number(s)))return null;return Number(s)}
+const $=s=>document.querySelector(s);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let RNG=Math.random;
+function rint(a,b,step){step=step||1;const k=Math.floor(RNG()*(Math.floor((b-a)/step)+1));return a+k*step}
+function rpick(a){return a[Math.floor(RNG()*a.length)]}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+
+/* ===================== WORLD (different numbers for every player) ===================== */
+const IMG={apt1:"https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Wittenoom_Apartments%2C_West_Perth%2C_March_2022_03.jpg/500px-Wittenoom_Apartments%2C_West_Perth%2C_March_2022_03.jpg",
+apt2:"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/EVP_Oats_Treviso_apartments_1.jpg/500px-EVP_Oats_Treviso_apartments_1.jpg",
+apt3:"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/OIC_e_fremantle_apartments_at_river.jpg/500px-OIC_e_fremantle_apartments_at_river.jpg",
+apt4:"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/OIC_bentley_brownlie_towers_2013_townhouses_1.jpg/500px-OIC_bentley_brownlie_towers_2013_townhouses_1.jpg",
+corolla:"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/2018_Toyota_Corolla_%28ZRE172R%29_Ascent_sedan_%282018-11-02%29_02.jpg/500px-2018_Toyota_Corolla_%28ZRE172R%29_Ascent_sedan_%282018-11-02%29_02.jpg",
+i30:"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/2018_Hyundai_i30_%28PD_MY18%29_Active_5-door_hatchback_%282018-08-06%29_01.jpg/500px-2018_Hyundai_i30_%28PD_MY18%29_Active_5-door_hatchback_%282018-08-06%29_01.jpg",
+mazda3:"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/2014_Mazda3_%28BM%29_Neo_sedan_%282015-06-27%29_01_%28cropped%29.jpg/500px-2014_Mazda3_%28BM%29_Neo_sedan_%282015-06-27%29_01_%28cropped%29.jpg",
+cerato:"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/2019_Kia_Cerato_S_hatchback_front.jpg/500px-2019_Kia_Cerato_S_hatchback_front.jpg",
+golf:"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/VOLKSWAGEN_GOLF_%28Mk7%2C_Typ_5G%29_China_%281%29.jpg/500px-VOLKSWAGEN_GOLF_%28Mk7%2C_Typ_5G%29_China_%281%29.jpg"};
+Object.assign(IMG,{"bf_headphones":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Sennheiser_HD650_headphones.jpg/500px-Sennheiser_HD650_headphones.jpg","bf_watch":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/DZ09_smartwatch_with_home_screen_open.jpg/500px-DZ09_smartwatch_with_home_screen_open.jpg","bf_power":"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Anker_power_bank_and_cable.jpg/500px-Anker_power_bank_and_cable.jpg","bf_chair":"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Gaming_chair.jpg/500px-Gaming_chair.jpg","bf_fryer":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/AirFryer2021.jpg/500px-AirFryer2021.jpg","bf_tv":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/LG_4K_Curved_OLED_TV_%2815021278560%29.jpg/500px-LG_4K_Curved_OLED_TV_%2815021278560%29.jpg","bf_console":"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/PlayStation_5_and_DualSense.jpg/500px-PlayStation_5_and_DualSense.jpg","bf_sneakers":"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/HK_clothing_NIKE_brand_Vaporfly_Next_sneakers_white_n_silver_shoes_October_2022_Px3_05_%28cropped%29.jpg/500px-HK_clothing_NIKE_brand_Vaporfly_Next_sneakers_white_n_silver_shoes_October_2022_Px3_05_%28cropped%29.jpg","bf_laptop":"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/M2_Macbook_Air_Midnight_model_-_2.jpg/500px-M2_Macbook_Air_Midnight_model_-_2.jpg","bf_scooter":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/An_electric_kick_scooter_in_Germany_.jpg/500px-An_electric_kick_scooter_in_Germany_.jpg","bf_speaker":"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/JBL_Flip_4.jpg/500px-JBL_Flip_4.jpg","bf_drone":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/DJI_Mavic_Air_2_Drone.jpg/500px-DJI_Mavic_Air_2_Drone.jpg"});
+const BFIMG={"Headphones":"headphones","Smartwatch":"watch","Power bank":"power","Gaming chair":"chair","Air fryer":"fryer","TV":"tv","Gaming console":"console","Sneakers":"sneakers","Laptop":"laptop","E-scooter":"scooter","Bluetooth speaker":"speaker","Drone":"drone"};
+const START_SAVINGS=3000;
+let W=null;
+function makeWorld(seed){RNG=mulberry(seed);const w={};
+ w.rate=rint(24,28);
+ w.jobs={normal:{label:"Normal hours",hours:40,emoji:"🛒",desc:"40 hours a week. Time for friends and sport."},extra:{label:"Extra shifts",hours:50,emoji:"⏰",desc:"50 hours a week. More money, a lot less free time."}};
+ w.bills=[["Phone",rint(35,50,5),"Mandatory"],["Gym",rint(25,35,5),"Optional"],["Music",rpick([12,13,15]),"Optional"],["Movies",rpick([10,15,18]),"Optional"]];
+ w.billTot=w.bills.reduce((a,b)=>a+b[1],0);w.optTot=w.bills.filter(b=>b[2]==="Optional").reduce((a,b)=>a+b[1],0);w.phone=w.bills[0][1];
+ const fl=[{id:"apt1",name:"Kings Park Apartments",sub:"West Perth",pw:rint(660,750,30),inc:"Pool, 2 car bays",util:[["Electricity",rint(130,160,5)],["Water",rint(50,70,5)],["Internet",rint(70,95,5)]]},
+  {id:"apt2",name:"Victoria Park Gardens",sub:"East Victoria Park",pw:rint(570,660,30),inc:"Dishwasher, near the train",util:[["Electricity",rint(110,140,5)],["Gas",rint(40,50,5)],["Water",rint(50,65,5)],["Internet",rint(65,85,5)]]},
+  {id:"apt3",name:"Riverside Quay",sub:"East Fremantle",pw:rpick([810,900,990]),inc:"ALL utilities included, river views",util:[]},
+  {id:"apt4",name:"Bentley Townhouses",sub:"Bentley",pw:rint(750,840,30),inc:"Garage, courtyard",util:[["Electricity",rint(120,150,5)],["Water",rint(50,65,5)],["Internet",rint(65,85,5)]]}];
+ fl.forEach(f=>{f.year=f.pw*52;f.month=f.year/12;let ut=f.util.reduce((a,b)=>a+b[1],0);
+  if(f.util.length){let g=0;while((f.month+ut)%3!==0&&g<10){f.util[f.util.length-1][1]+=1;ut+=1;g++}}
+  f.utilTot=ut;f.total=f.month+ut;f.share=f.total/3;f.bond=f.pw*4/3});
+ w.flats=fl;
+ const fu=(lo,hi)=>rint(lo,hi,5);
+ w.furn={new:{label:"New from Ashdale Home Store",emoji:"🛏️",items:[["Bed (with mattress)",fu(220,300),1],["Bedspread",fu(35,55),1],["Sheet set",fu(25,40),2],["Pillow",fu(10,20),2],["Curtain",fu(15,30),2],["Towel set",fu(20,30),2]]},
+  used:{label:"Second-hand from Marketplace",emoji:"♻️",items:[["Bed (with mattress)",fu(90,140),1],["Bedspread",fu(15,25),1],["Sheet set",fu(10,20),2],["Pillow",rint(4,8),2],["Curtain",fu(5,15),2],["Towel set",fu(5,15),2]]}};
+ Object.values(w.furn).forEach(f=>f.total=f.items.reduce((a,[,p,q])=>a+p*q,0));
+ const gb=[["Bread",rint(2,3),2,""],["Milk 2 L",rint(3,4),3,""],["Eggs (dozen)",rint(5,6),1,""],["Diced chicken 500 g",rint(6,8),2,""],["Sausages",rint(6,8),2,""],["Pasta 500 g",null,4,"2 for $"+rint(3,4)],["Cereal",rint(4,6),2,"BUY 1 GET 1 FREE"],["Potatoes 2 kg",rint(3,5),1,""],["Tomatoes",rint(4,6),"2 kg","per kg"],["Toilet paper",rint(7,9),1,""]];
+ const gr=[["Bread",rint(4,5),2,""],["Milk 2 L",4,3,""],["Eggs (dozen)",rint(7,8),1,""],["Diced chicken 500 g",rint(9,10),2,""],["Sausages",rint(9,10),2,""],["Pasta 500 g",rint(2,3),4,""],["Cereal",rint(6,7),2,""],["Potatoes 2 kg",rint(4,6),1,""],["Tomatoes",rint(6,7),"2 kg","per kg"],["Toilet paper",rint(9,11),1,""]];
+ const cost=(it)=>{const [nm,p,q,d]=it;if(d.startsWith("2 for"))return Number(d.slice(7))*q/2;if(d.startsWith("BUY"))return p*q/2;if(d==="per kg")return p*2;return p*q};
+ const fix9=(list)=>{let c=list.map(cost),t=c.reduce((a,b)=>a+b,0),g=0;while(t%9!==0&&g<9){list[9][1]+=1;c=list.map(cost);t=c.reduce((a,b)=>a+b,0);g++}return c};
+ w.groc={budget:{label:"Budget (home brand) shop",emoji:"🛒",items:gb,costs:fix9(gb)},brand:{label:"Brand-name shop",emoji:"🛍️",items:gr,costs:fix9(gr)}};
+ Object.values(w.groc).forEach(g=>{g.total=g.costs.reduce((a,b)=>a+b,0);g.share=g.total/3;g.month=g.share*52/12;});
+ w.ins=rpick([55,60,65]);w.fuel=rpick([150,160,170]);w.train=rpick([40,45,50]);
+ w.cars=[{id:"mazda3",title:"2014 Mazda3",price:rint(10,13)*1000},{id:"corolla",title:"2018 Toyota Corolla",price:rint(15,18)*1000},{id:"i30",title:"2018 Hyundai i30",price:rint(19,22)*1000},{id:"cerato",title:"2019 Kia Cerato",price:rint(24,27)*1000},{id:"golf",title:"2016 VW Golf",price:rint(30,34)*1000}];
+ w.cars.forEach(c=>{c.k=c.price/1000;c.mp=c.k*19;c.tax=r2(c.mp/10);c.month=r2(c.mp+c.tax+w.ins);c.fin=r2((c.mp+c.tax)*60)});
+ const offs=[20,25,30,40,50];
+ w.bf=[["Headphones","🎧",rint(10,16)*10],["Smartwatch","⌚",rint(25,35)*10],["Power bank","🔋",rint(4,8)*10],["Gaming chair","🪑",rint(18,25)*10],["Air fryer","🍟",rint(12,18)*10],["TV","📺",rint(45,60)*10],["Gaming console","🕹️",rint(45,60)*10],["Sneakers","👟",rint(16,26)*10],["Laptop","💻",rint(80,110)*10],["E-scooter","🛴",rint(50,70)*10],["Bluetooth speaker","🔊",rint(10,20)*10],["Drone","🚁",rint(30,45)*10]].map(b=>[b[0],b[1],b[2],rpick(offs)]);
+ w.life={chill:{label:"Chill life",emoji:"🛋️",pw:rpick([54,60,66]),desc:"Movies at home, cooking with friends."},party:{label:"Party life",emoji:"🎉",pw:rpick([171,180,189]),desc:"Takeaway, nights out and new clothes."}};
+ w.save40=rpick([30,40,50]);w.weeks=rpick([6,8,10]);
+ RNG=Math.random;return w}
+const STAGES=[{key:"pay",name:"Pay day",place:"Ashdale Fresh (work)",color:"#a8dcff",ico:"💼"},{key:"rental",name:"Find a rental",place:"Sunny Realty",color:"#ffd1dc",ico:"🔑"},{key:"home",name:"Furniture & groceries",place:"Sunny Shops",color:"#c8f0c0",ico:"🛒"},{key:"car",name:"Getting around",place:"Amazing Autos car yard",color:"#e3d4ff",ico:"🚗"},{key:"bf",name:"Black Friday",place:"Sunny Mall",color:"#ffd9b0",ico:"🛍️"},{key:"budget",name:"The budget",place:"Home sweet home",color:"#fff0a8",ico:"🏡"}];
+
+/* ===================== AVATARS ===================== */
+const SKIN=["#ffe0cc","#f9cfae","#f1c27d","#e0ac69","#c68642","#a66a3c","#8d5524","#5c3a21"];
+const EYEC=["#6b4226","#3b2a1a","#3d7cc9","#4f9a5b","#8f7a3a","#7d8a99"];
+const HAIRC=["#1d1410","#4a2e1e","#7b4a2a","#b8763c","#e6c070","#f2e3b0","#c2452d","#8a8a8a","#7d5ba6","#2a7bd6","#ff8fb8"];
+const TOPC=["#ff6b6b","#1fb5a8","#ffbf3c","#7d5ba6","#2a7bd6","#5bb450","#ff8fb8","#2b2d42","#f4f1ea","#e07a3c"];
+const BOTC=["#2f4b7c","#5b8bd6","#2b2d42","#8a6b4a","#6b6f78","#c0392b"];
+const SHOEC=["#f4f1ea","#2b2d42","#ff6b6b","#1fb5a8","#8a5a2b","#ffbf3c"];
+const OPT={brows:["Straight","Arched","Thick"],nose:["Button","Small","Wide"],mouth:["Smile","Grin","Laugh","Smirk","Calm"],
+ hair:["Short","Side part","Buzz","Curly","Afro","Long","Long wavy","Ponytail","Bun","Braids","Mohawk","Headscarf"],
+ top:["T-shirt","Hoodie","Polo","Jersey","Jacket"],bottom:["Jeans","Shorts","Skirt","Trackies"],shoes:["Sneakers","Boots","Slides"],
+ eyewear:["None","Glasses","Sunnies"],headwear:["None","Cap","Beanie","Headphones"],facial:["None","Stubble","Moustache","Beard"],earrings:["No","Yes"],freckles:["No","Yes"]};
+const COLS={skin:SKIN,eyes:EYEC,hairc:HAIRC,topc:TOPC,botc:BOTC,shoec:SHOEC};
+const AV_KEYS=["skin","eyes","brows","nose","mouth","hair","hairc","top","topc","bottom","botc","shoes","shoec","eyewear","headwear","facial","earrings","freckles"];
+const AV_TABS=[["😊 Face",[["Skin","skin"],["Eye colour","eyes"],["Eyebrows","brows"],["Nose","nose"],["Mouth","mouth"]]],
+ ["💇 Hair",[["Hairstyle","hair"],["Hair colour","hairc"]]],
+ ["👕 Outfit",[["Top","top"],["Top colour","topc"],["Bottoms","bottom"],["Bottoms colour","botc"],["Shoes","shoes"],["Shoe colour","shoec"]]],
+ ["🕶️ Extras",[["Eyewear","eyewear"],["Headwear","headwear"],["Facial hair","facial"],["Earrings","earrings"],["Freckles","freckles"]]]];
+function avRange(k){return (COLS[k]||OPT[k]).length}
+function randomAvatar(){const a={};AV_KEYS.forEach(k=>a[k]=Math.floor(Math.random()*avRange(k)));
+ // keep extras a bit rarer so avatars don't all look the same
+ if(Math.random()<.5)a.eyewear=0;if(Math.random()<.5)a.headwear=0;if(Math.random()<.6)a.facial=0;return a}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f);const c=v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,"0");return "#"+c(r)+c(g)+c(b)}
+const INK="#2b2d42";
+function avatarSVG(a,opt){opt=opt||{};
+ a=Object.assign({skin:2,eyes:0,brows:0,nose:1,mouth:0,hair:0,hairc:1,top:0,topc:0,bottom:0,botc:0,shoes:0,shoec:0,eyewear:0,headwear:0,facial:0,earrings:0,freckles:0},a);
+ const s=SKIN[a.skin]||SKIN[2],sd=shade(s,.82),h=HAIRC[a.hairc]||HAIRC[1],t=TOPC[a.topc]||TOPC[0],td=shade(t,.78),bc=BOTC[a.botc]||BOTC[0],sc=SHOEC[a.shoec]||SHOEC[0];
+ const o='stroke="'+INK+'" stroke-width="2.2" stroke-linejoin="round"',o2='stroke="'+INK+'" stroke-width="1.8" stroke-linejoin="round"';
+ // head-related parts are drawn on the original 0-120 head grid, then fitted onto the taller teen head
+ const G=x=>'<g transform="translate(60,17) scale(0.786,0.906) translate(-60,-24)">'+x+'</g>';
+ let back="",front="";
+ const hl='<path d="M44 30 Q54 24 66 26" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".25"/>';
+ const smooth='<path d="M31 56 Q28 22 60 21 Q92 22 89 56 Q86 36 72 33 Q60 38 47 33 Q34 37 31 56Z" fill="'+h+'" '+o+'/>'+hl;
+ switch(a.hair){
+  case 0:front='<path d="M31 54 Q29 22 60 21 Q91 22 89 54 Q85 38 74 36 Q66 42 56 37 Q44 42 38 38 Q33 44 31 54Z" fill="'+h+'" '+o+'/>'+hl;break;
+  case 1:front='<path d="M30 56 Q27 21 60 19 Q93 21 90 56 Q88 34 76 30 Q60 42 40 40 Q34 44 30 56Z" fill="'+h+'" '+o+'/><path d="M50 22 Q46 30 40 40" fill="none" stroke="'+shade(h,.7)+'" stroke-width="2"/>'+hl;break;
+  case 2:front='<path d="M33 50 Q34 27 60 26 Q86 27 87 50 Q78 38 60 37 Q42 38 33 50Z" fill="'+h+'" opacity=".85" '+o+'/>';break;
+  case 3:front='<g fill="'+h+'" '+o+'>'+[[36,40,9],[44,29,10],[56,24,11],[68,25,11],[79,32,10],[85,44,8],[33,50,7],[50,33,8],[66,34,8]].map(c=>'<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+c[2]+'"/>').join("")+'</g>';break;
+  case 4:back='<circle cx="60" cy="44" r="40" fill="'+h+'" '+o+'/>';front='<path d="M33 52 Q36 32 60 31 Q84 32 87 52 Q80 40 60 40 Q40 40 33 52Z" fill="'+h+'"/>';break;
+  case 5:back='<path d="M28 50 Q26 17 60 17 Q94 17 92 50 L95 132 Q80 138 72 126 L48 126 Q40 138 25 132Z" fill="'+h+'" '+o+'/>';front='<path d="M31 56 Q29 21 60 21 Q91 21 89 56 Q82 34 60 35 Q42 36 31 56Z" fill="'+h+'" '+o+'/>'+hl;break;
+  case 6:back='<path d="M28 50 Q26 17 60 17 Q94 17 92 50 Q100 66 92 82 Q100 98 92 114 Q96 128 84 132 L36 132 Q24 128 28 114 Q20 98 28 82 Q20 66 28 50Z" fill="'+h+'" '+o+'/>';front='<path d="M31 58 Q28 21 60 21 Q92 21 89 58 Q86 40 72 34 Q62 44 48 38 Q36 42 31 58Z" fill="'+h+'" '+o+'/>'+hl;break;
+  case 7:back='<path d="M84 40 Q106 46 102 80 Q100 104 90 114 Q94 90 88 68Z" fill="'+h+'" '+o+'/>';front=smooth+'<rect x="83" y="36" width="7" height="9" rx="2" fill="'+t+'" '+o+'/>';break;
+  case 8:front='<circle cx="60" cy="18" r="12" fill="'+h+'" '+o+'/>'+smooth;break;
+  case 9:back='<g fill="'+h+'" '+o+'>'+[0,1,2,3,4,5,6].map(i=>'<ellipse cx="31" cy="'+(66+i*11)+'" rx="5" ry="6.5"/><ellipse cx="89" cy="'+(66+i*11)+'" rx="5" ry="6.5"/>').join("")+'</g>';front=smooth;break;
+  case 10:front='<path d="M33 50 Q34 30 60 29 Q86 30 87 50 Q78 40 60 39 Q42 40 33 50Z" fill="'+h+'" opacity=".45"/><path d="M50 32 L52 10 L56 24 L60 6 L64 24 L68 10 L70 32 Q60 36 50 32Z" fill="'+h+'" '+o+'/>';break;
+  case 11:back='<path d="M22 62 Q20 13 60 13 Q100 13 98 62 L106 112 Q60 126 14 112Z" fill="'+h+'" '+o+'/>';front='<path fill-rule="evenodd" d="M24 60 Q24 15 60 15 Q96 15 96 60 Q96 94 60 100 Q24 94 24 60Z M36 57 Q36 31 60 31 Q84 31 84 57 Q84 85 60 89 Q36 85 36 57Z" fill="'+h+'" '+o+'/>';break}
+ // legs and bottoms
+ let legs="";const leg=(x,y1,y2,c)=>'<rect x="'+x+'" y="'+y1+'" width="16" height="'+(y2-y1)+'" rx="4" fill="'+c+'" '+o+'/>';
+ if(a.bottom===0)legs=leg(42,152,236,bc)+leg(62,152,236,bc)+'<path d="M50 162 L50 234 M70 162 L70 234" stroke="'+shade(bc,.75)+'" stroke-width="1.2"/><path d="M42 154 L78 154" stroke="'+shade(bc,.7)+'" stroke-width="2"/>';
+ if(a.bottom===1)legs=leg(43,180,236,s)+leg(61,180,236,s)+'<path d="M37 150 L83 150 L85 186 L62 186 L60 166 L58 186 L35 186Z" fill="'+bc+'" '+o+'/>';
+ if(a.bottom===2)legs=leg(43,190,236,s)+leg(61,190,236,s)+'<path d="M38 150 L82 150 L91 194 L29 194Z" fill="'+bc+'" '+o+'/><path d="M50 152 L45 192 M70 152 L75 192" stroke="'+shade(bc,.75)+'" stroke-width="1.2"/>';
+ if(a.bottom===3)legs=leg(42,152,236,bc)+leg(62,152,236,bc)+'<path d="M45 156 L45 232 M75 156 L75 232" stroke="#fff" stroke-width="2.2"/>';
+ legs+='<path d="M62 156 L78 156 L78 236 L70 236Z" fill="#000" opacity=".07"/>';
+ let shoes="";
+ if(a.shoes===0)shoes='<path d="M36 248 Q34 233 47 232 L58 232 Q61 240 59 248Z" fill="'+sc+'" '+o+'/><path d="M84 248 Q86 233 73 232 L62 232 Q59 240 61 248Z" fill="'+sc+'" '+o+'/><path d="M36 245 L59 245 M84 245 L61 245" stroke="#fff" stroke-width="2"/>';
+ if(a.shoes===1)shoes='<path d="M39 248 L39 224 L57 224 L58 248Z" fill="'+shade(sc,.8)+'" '+o+'/><path d="M81 248 L81 224 L63 224 L62 248Z" fill="'+shade(sc,.8)+'" '+o+'/><path d="M35 248 L59 248 M85 248 L61 248" stroke="'+INK+'" stroke-width="3.5"/>';
+ if(a.shoes===2)shoes='<ellipse cx="48" cy="243" rx="11" ry="5" fill="'+s+'" '+o+'/><ellipse cx="72" cy="243" rx="11" ry="5" fill="'+s+'" '+o+'/><rect x="38" y="237" width="20" height="6" rx="3" fill="'+sc+'" '+o+'/><rect x="62" y="237" width="20" height="6" rx="3" fill="'+sc+'" '+o+'/><path d="M36 248 L60 248 M60 248 L84 248" stroke="'+INK+'" stroke-width="2.5"/>';
+ // arms
+ const long=a.top===1||a.top===4;
+ const arm=(x1,y1,x2,y2)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+INK+'" stroke-width="12.5" stroke-linecap="round"/><path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+s+'" stroke-width="8.5" stroke-linecap="round"/>';
+ const slv=(x1,y1,x2,y2)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+INK+'" stroke-width="16" stroke-linecap="round"/><path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+t+'" stroke-width="12" stroke-linecap="round"/>';
+ let arms=arm(40,94,31,158)+arm(80,94,89,158);
+ arms+=long?slv(40,94,32,150)+slv(80,94,88,150):slv(40,94,36.5,114)+slv(80,94,83.5,114);
+ arms+='<ellipse cx="30.5" cy="161" rx="5.5" ry="6.5" fill="'+s+'" '+o2+'/><ellipse cx="89.5" cy="161" rx="5.5" ry="6.5" fill="'+s+'" '+o2+'/>';
+ // torso
+ const torsoD="M36 156 L35 100 Q37 86 60 84 Q83 86 85 100 L84 156Z",shadeT='<path d="M70 86 Q84 89 85 100 L84 156 L74 156Z" fill="#000" opacity=".08"/>';
+ let torso="";
+ if(a.top===0)torso='<path d="'+torsoD+'" fill="'+t+'" '+o+'/><path d="M52 85 Q60 93 68 85" fill="none" '+o2+'/>'+shadeT;
+ if(a.top===1)torso='<path d="'+torsoD+'" fill="'+t+'" '+o+'/><path d="M42 90 Q60 106 78 90 Q74 80 60 80 Q46 80 42 90Z" fill="'+td+'" '+o+'/><path d="M45 130 L75 130 L78 150 L42 150Z" fill="'+td+'" '+o2+'/><path d="M56 98 L55 116 M64 98 L65 116" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'+shadeT;
+ if(a.top===2)torso='<path d="'+torsoD+'" fill="'+t+'" '+o+'/><path d="M60 88 L60 106" '+o2+'/><circle cx="60" cy="97" r="1.3" fill="'+INK+'"/><circle cx="60" cy="102" r="1.3" fill="'+INK+'"/><path d="M48 85 L60 93 L56 99Z M72 85 L60 93 L64 99Z" fill="'+td+'" '+o2+'/>'+shadeT;
+ if(a.top===3)torso='<path d="'+torsoD+'" fill="'+t+'" '+o+'/><path d="M36 104 L44 104 L44 156 L36 156Z M84 104 L76 104 L76 156 L84 156Z" fill="#fff" opacity=".85"/><path d="M52 85 L60 96 L68 85" fill="none" '+o2+'/><text x="60" y="132" text-anchor="middle" font-family="Baloo 2,Nunito,sans-serif" font-weight="800" font-size="20" fill="#fff" stroke="'+INK+'" stroke-width=".8">'+(7+a.topc)+'</text>'+shadeT;
+ if(a.top===4)torso='<path d="'+torsoD+'" fill="#f4f1ea" '+o+'/><path d="M36 156 L35 100 Q37 86 56 84 L56 156Z" fill="'+t+'" '+o+'/><path d="M84 156 L85 100 Q83 86 64 84 L64 156Z" fill="'+t+'" '+o+'/><path d="M56 84 L48 100 L52 104 M64 84 L72 100 L68 104" fill="none" '+o2+'/><rect x="39" y="128" width="12" height="3" fill="'+td+'"/><rect x="69" y="128" width="12" height="3" fill="'+td+'"/>'+shadeT;
+ // neck, ears, head
+ const ears='<ellipse cx="31.5" cy="60" rx="5.5" ry="7" fill="'+s+'" '+o+'/><ellipse cx="88.5" cy="60" rx="5.5" ry="7" fill="'+s+'" '+o+'/>'+(a.earrings?'<circle cx="31" cy="69" r="2.6" fill="#ffd166" '+o.replace("2.2","1.2")+'/><circle cx="89" cy="69" r="2.6" fill="#ffd166" '+o.replace("2.2","1.2")+'/>':"");
+ const neck='<path d="M53 64 L53 86 Q60 90 67 86 L67 64Z" fill="'+sd+'" '+o2+'/>';
+ const head='<path d="M38 44 Q38 17 60 17 Q82 17 82 44 Q82 60 75 68 Q67 76 60 76 Q53 76 45 68 Q38 60 38 44Z" fill="'+s+'" '+o+'/><path d="M75 52 Q74 66 64 73 Q72 72 77 62Z" fill="#000" opacity=".07"/>';
+ // face: teen proportions: almond eyes with lids, smaller features, subtle cheeks
+ const ec=EYEC[a.eyes]||EYEC[0];
+ const eye=x=>'<path d="M'+(x-5.8)+' 46 Q'+x+' 41.6 '+(x+5.8)+' 46 Q'+x+' 49.4 '+(x-5.8)+' 46Z" fill="#fff" stroke="'+INK+'" stroke-width="1"/><circle cx="'+x+'" cy="45.8" r="2.3" fill="'+ec+'"/><circle cx="'+x+'" cy="45.8" r="1.1" fill="'+INK+'"/><circle cx="'+(x+.8)+'" cy="45" r=".6" fill="#fff"/><path d="M'+(x-6.3)+' 45.7 Q'+x+' 40.6 '+(x+6.3)+' 45.7" fill="none" stroke="'+INK+'" stroke-width="1.8" stroke-linecap="round"/>';
+ let face=eye(51)+eye(69);
+ const bcol=a.hair===11?INK:shade(h,.75);
+ if(a.brows===0)face+='<path d="M45 39.5 L56 38.8 M64 38.8 L75 39.5" stroke="'+bcol+'" stroke-width="2.4" stroke-linecap="round"/>';
+ if(a.brows===1)face+='<path d="M45 40.5 Q50.5 36.6 56 38.8 M64 38.8 Q69.5 36.6 75 40.5" fill="none" stroke="'+bcol+'" stroke-width="2.2" stroke-linecap="round"/>';
+ if(a.brows===2)face+='<path d="M45 39.8 L56 38.4 M64 38.4 L75 39.8" stroke="'+bcol+'" stroke-width="3.6" stroke-linecap="round"/>';
+ const ns=shade(s,.62);
+ if(a.nose===0)face+='<path d="M57.5 56.5 Q60 58.8 62.5 56.5" fill="none" stroke="'+ns+'" stroke-width="1.7" stroke-linecap="round"/>';
+ if(a.nose===1)face+='<path d="M61 48 L58.3 56 Q60 57.8 62.4 56.6" fill="none" stroke="'+ns+'" stroke-width="1.6" stroke-linecap="round"/>';
+ if(a.nose===2)face+='<path d="M55.5 55.5 Q56.5 58.8 60 58.8 Q63.5 58.8 64.5 55.5" fill="none" stroke="'+ns+'" stroke-width="1.7" stroke-linecap="round"/><circle cx="57.8" cy="57" r=".9" fill="'+ns+'"/><circle cx="62.2" cy="57" r=".9" fill="'+ns+'"/>';
+ face+='<ellipse cx="46" cy="56" rx="4" ry="2.2" fill="#e8798a" opacity=".13"/><ellipse cx="74" cy="56" rx="4" ry="2.2" fill="#e8798a" opacity=".13"/>';
+ if(a.freckles)face+='<g fill="'+shade(s,.6)+'" opacity=".75">'+[[46,52],[48.5,54],[51,52],[69,52],[71.5,54],[74,52]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r=".8"/>').join("")+'</g>';
+ let fh="";
+ if(a.facial===1)fh='<path d="M36 66 Q38 86 60 87 Q82 86 84 66 Q78 80 60 80 Q42 80 36 66Z" fill="'+h+'" opacity=".28"/>';
+ if(a.facial===2)fh='<path d="M50 72 Q60 66 70 72 Q66 75 60 73 Q54 75 50 72Z" fill="'+h+'" '+o.replace("2.2","1.4")+'/>';
+ if(a.facial===3)fh='<path d="M33 60 Q34 92 60 94 Q86 92 87 60 Q84 74 76 76 Q70 70 60 70 Q50 70 44 76 Q36 74 33 60Z" fill="'+h+'" '+o+'/>';
+ let mouth="";
+ if(a.mouth===0)mouth='<path d="M54.5 63.5 Q60 67.5 65.5 63.5" fill="none" stroke="'+INK+'" stroke-width="1.9" stroke-linecap="round"/>';
+ if(a.mouth===1)mouth='<path d="M53.5 63 Q60 70 66.5 63Z" fill="#fff" '+o2+'/>';
+ if(a.mouth===2)mouth='<path d="M53.5 62.5 Q60 72 66.5 62.5Z" fill="#7a2630" '+o2+'/><path d="M57 67.5 Q60 66 63 67.5 Q61.5 70 60 70 Q58.5 70 57 67.5Z" fill="#ff8a8a"/>';
+ if(a.mouth===3)mouth='<path d="M55 65 Q62 66.5 66 62.5" fill="none" stroke="'+INK+'" stroke-width="1.9" stroke-linecap="round"/>';
+ if(a.mouth===4)mouth='<path d="M55.5 65 L64.5 65" stroke="'+INK+'" stroke-width="1.9" stroke-linecap="round"/>';
+ let eyew="";
+ if(a.eyewear===1)eyew='<g fill="none" stroke="'+INK+'" stroke-width="2.2"><rect x="41" y="50" width="16" height="13" rx="5"/><rect x="63" y="50" width="16" height="13" rx="5"/><path d="M57 56 L63 56 M41 55 L33 53 M79 55 L87 53"/></g>';
+ if(a.eyewear===2)eyew='<g stroke="'+INK+'" stroke-width="2.2"><path d="M40 51 L58 51 L56 62 Q49 66 42 62Z M62 51 L80 51 L78 62 Q71 66 64 62Z" fill="#20232f"/><path d="M58 54 L62 54 M40 53 L33 52 M80 53 L87 52" fill="none"/></g><path d="M44 54 L48 54 M66 54 L70 54" stroke="#fff" stroke-width="1.5" opacity=".7"/>';
+ let hw="";const hc=TOPC[(a.topc+3)%TOPC.length];
+ if(a.headwear===1)hw='<path d="M30 46 Q30 18 60 18 Q90 18 90 46Z" fill="'+hc+'" '+o+'/><path d="M60 46 L98 46 Q100 52 92 53 L60 52Z" fill="'+shade(hc,.8)+'" '+o+'/><circle cx="60" cy="19" r="3" fill="'+shade(hc,.8)+'" '+o.replace("2.2","1.4")+'/>';
+ if(a.headwear===2)hw='<path d="M30 44 Q28 14 60 14 Q92 14 90 44Z" fill="'+hc+'" '+o+'/><rect x="28" y="38" width="64" height="11" rx="5" fill="'+shade(hc,.8)+'" '+o+'/><circle cx="60" cy="12" r="6" fill="#fff" '+o+'/><path d="M40 20 L40 38 M50 16 L50 38 M60 15 L60 38 M70 16 L70 38 M80 20 L80 38" stroke="'+shade(hc,.8)+'" stroke-width="1.5"/>';
+ if(a.headwear===3)hw='<path d="M28 58 Q26 12 60 12 Q94 12 92 58" fill="none" stroke="'+INK+'" stroke-width="5"/><rect x="21" y="50" width="12" height="20" rx="5" fill="'+hc+'" '+o+'/><rect x="87" y="50" width="12" height="20" rx="5" fill="'+hc+'" '+o+'/>';
+ const hairFront=(a.headwear===1||a.headwear===2)&&[0,1,2,3,8,10].includes(a.hair)?"":front;
+ const vb=opt.bust?"22 4 76 100":"0 0 120 252";
+ return '<svg viewBox="'+vb+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="bob">'+G(back)+legs+shoes+arms+neck+torso+G(ears)+head+face+G(fh)+mouth+G(hairFront+eyew+hw)+'</g></svg>'}
+const PRESETS=[
+ ["🏄","The Surfer",{skin:2,hair:6,hairc:4,eyes:2,brows:1,mouth:1,top:0,topc:1,bottom:1,botc:1,shoes:2,shoec:3,eyewear:2}],
+ ["🛹","The Skater",{skin:1,hair:1,hairc:2,eyes:3,top:1,topc:7,bottom:0,botc:2,shoes:0,shoec:1,headwear:2,mouth:3}],
+ ["🎮","The Gamer",{skin:5,hair:2,hairc:0,eyes:0,top:1,topc:5,bottom:3,botc:2,shoes:0,shoec:0,headwear:3,mouth:1}],
+ ["🏀","The Sporty One",{skin:6,hair:9,hairc:0,eyes:1,top:3,topc:0,bottom:1,botc:2,shoes:0,shoec:0,mouth:1,brows:2}],
+ ["💼","The Future Boss",{skin:3,hair:8,hairc:1,eyes:4,top:4,topc:7,bottom:2,botc:2,shoes:1,shoec:1,earrings:1,brows:1,mouth:3}],
+ ["🎨","The Artist",{skin:1,hair:3,hairc:6,eyes:3,top:0,topc:6,bottom:0,botc:1,shoes:0,shoec:2,freckles:1,mouth:2}],
+ ["🤠","The Country Kid",{skin:2,hair:0,hairc:3,eyes:5,top:2,topc:9,bottom:0,botc:3,shoes:1,shoec:4,headwear:1,mouth:1}],
+ ["🎸","The Musician",{skin:7,hair:5,hairc:0,eyes:1,top:4,topc:7,bottom:0,botc:2,shoes:1,shoec:1,facial:1,mouth:4,brows:2}],
+ ["🤖","The Techie",{skin:4,hair:1,hairc:0,eyes:0,top:2,topc:4,bottom:0,botc:0,shoes:0,shoec:1,eyewear:1,mouth:0}],
+ ["✨","The Trendsetter",{skin:3,hair:10,hairc:5,eyes:2,top:4,topc:3,bottom:3,botc:2,shoes:0,shoec:3,earrings:1,mouth:3,brows:1}],
+ ["📚","The Bookworm",{skin:0,hair:7,hairc:2,eyes:3,top:0,topc:8,bottom:2,botc:0,shoes:0,shoec:1,eyewear:1,freckles:1,mouth:0,brows:1}],
+ ["🌟","The All-Rounder",{skin:5,hair:11,hairc:3,eyes:0,top:4,topc:1,bottom:0,botc:2,shoes:0,shoec:0,mouth:1,brows:1}]];
+function presetAvatar(i){return Object.assign({skin:2,eyes:0,brows:0,nose:1,mouth:0,hair:0,hairc:1,top:0,topc:0,bottom:0,botc:0,shoes:0,shoec:0,eyewear:0,headwear:0,facial:0,earrings:0,freckles:0},PRESETS[i][2])}
+const CPU_NAMES=["Jay","Mia","Sam","Ari","Kai","Zoe","Tom","Lily","Max","Ruby"];
+
+/* ===================== LIVE CONNECTION (student side) ===================== */
+const TASK="sunny-street",TASKNAME="Sunny Street";
+const QS=new URLSearchParams(location.search);
+const ROOM=(QS.get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
+const LINKCLS=(QS.get("class")||"").replace(/[<>"&]/g,"").trim().slice(0,12);
+const IS_STUDENT=!!ROOM;
+const DAY=24*3600*1000;
+function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function uid(n){const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<n;i++){let x;try{x=crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){x=Math.floor(Math.random()*4294967295)}s+=a[x%a.length]}return s}
+let GEN=0;// bumped when a game ends early or a new game starts, so timers from the old game stop
+function sleepG(ms){const g=GEN;return new Promise(r=>setTimeout(()=>{if(g===GEN)r()},ms))}
+const DEV=IS_STUDENT?(()=>{let d=lsGet("ss-dev");if(!d){d=uid(10);lsSet("ss-dev",d)}return d})():"";
+const OBK="ss-out-"+ROOM,CURK="ss-cur-"+ROOM;
+let ATT=null,GAME_T0=0,GAME_T1=0,gameTick=null;
+let peer=null,conn=null,connOK=false,retry=0,everSent=false,retryTimer=null,lastHeard=0,connStart=0;
+function outbox(){const o=lsGet(OBK);return o&&typeof o==="object"?o:{}}
+function pruneOutbox(){const o=outbox();let ch=false;for(const k in o)if(!o[k]||!o[k].t||Date.now()-o[k].t>DAY){delete o[k];ch=true}if(ch)lsSet(OBK,o)}
+function queue(row){const o=outbox();o[row.key]={row,t:Date.now()};lsSet(OBK,o);everSent=true;updSend();flush()}
+function flush(){if(!conn||!connOK)return;const o=outbox();for(const k in o){try{conn.send({type:"upd",row:o[k].row,t:o[k].t})}catch(e){}}}
+function updSend(){const n=Object.keys(outbox()).length;const t=!everSent?"":n?"Waiting for your teacher's screen. Keep this page open…":"Sent to your teacher ✓";
+ document.querySelectorAll(".sendst").forEach(el=>{el.textContent=t;el.classList.toggle("wait",!!n);el.classList.toggle("hide",!t)})}
+function onData(d){if(!d||d.type!=="ack")return;lastHeard=Date.now();const o=outbox();if(o[d.key]&&o[d.key].t<=d.t){delete o[d.key];lsSet(OBK,o)}updSend()}
+function lostConn(){connOK=false;try{if(peer)peer.destroy()}catch(e){}peer=null;conn=null;updSend();
+ clearTimeout(retryTimer);retryTimer=setTimeout(connect,Math.min(30000,1500*Math.pow(2,retry++)))}
+function connect(){if(!IS_STUDENT)return;
+ if(typeof Peer==="undefined"){loadPeerLib();clearTimeout(retryTimer);retryTimer=setTimeout(connect,Math.min(30000,3000*Math.pow(2,retry++)));return}
+ connStart=Date.now();try{peer=new Peer()}catch(e){lostConn();return}
+ peer.on("open",()=>{try{conn=peer.connect(TASK+"-"+ROOM,{reliable:true})}catch(e){lostConn();return}
+  conn.on("open",()=>{connOK=true;retry=0;lastHeard=Date.now();flush();updSend()});
+  conn.on("data",onData);conn.on("close",lostConn);conn.on("error",lostConn)});
+ peer.on("error",()=>lostConn());peer.on("disconnected",()=>{if(!connOK)lostConn()})}
+let peerLoading=false;
+function loadPeerLib(){if(typeof Peer!=="undefined"||peerLoading)return;peerLoading=true;const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";s.onload=s.onerror=()=>{peerLoading=false};document.head.appendChild(s)}
+// if results are waiting and the teacher hasn't answered for 10 seconds, the connection has quietly dropped: start again
+setInterval(()=>{if(!IS_STUDENT)return;if(!connOK){if(peer&&connStart&&Date.now()-connStart>10000)lostConn();return}if(!Object.keys(outbox()).length)return;if(Date.now()-lastHeard>10000){retry=0;lostConn()}else flush()},4000);
+function stagePct(i){const s=S&&S.scores[i];return s&&s.of?r2(s.got/s.of):null}
+function overallPct(){if(!S)return null;const got=S.scores.reduce((a,s)=>a+s.got,0)+(S.finalAns?S.finalAns.score:0),of=S.scores.reduce((a,s)=>a+s.of,0)+(S.finalAns?1:0);return of?r2(got/of):null}
+function rowData(){const done=ATT.status!=="progress";
+ return {key:ATT.key,dev:DEV,names:ATT.names.join(" & "),cls:ATT.cls,play:ATT.play,stages:STAGES.map((_,i)=>stagePct(i)),
+  final:S&&S.finalAns?{label:faLabel(),score:S.finalAns.score}:null,overall:overallPct(),
+  savings:S&&S.done&&!S.endedEarly?S.finalBalance:null,ending:S&&S.done&&!S.endedEarly?S.ending:null,
+  status:ATT.status,joined:ATT.t0,submitted:done?(ATT.t1||Date.now()):null}}
+function save(){if(!IS_STUDENT||!ATT)return;const r=rowData();lsSet(CURK,{row:r,t:Date.now()});queue(r)}
+function newAttempt(names,cls,play){ATT={key:DEV+"-"+uid(6),names:names.slice(),cls,play,t0:Date.now(),status:"progress"}}
+function checkRestarted(){const c=lsGet(CURK);if(c&&c.row&&c.row.status==="progress"&&Date.now()-(c.t||0)<DAY){const r=c.row;r.status="restarted";r.submitted=null;queue(r)}lsDel(CURK)}
+function fmtClock(ms){const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+function startGameClock(){GAME_T0=Date.now();GAME_T1=0;clearInterval(gameTick);gameTick=setInterval(drawClock,1000);drawClock()}
+function stopGameClock(){if(!GAME_T1)GAME_T1=Date.now();clearInterval(gameTick);drawClock()}
+function drawClock(){const el=$("#gtimer");if(el)el.textContent="⏱ "+fmtClock((GAME_T1||Date.now())-GAME_T0)}
+function askEnd(){if(!S||S.done||$("#endask"))return;
+ const d=document.createElement("div");d.className="modalbg";d.id="endask";d.innerHTML='<div class="card modal" role="dialog" aria-modal="true" aria-labelledby="endq"><h2 id="endq">Are you sure? You can\'t go back</h2><p class="story">Your task will end now and your scores will be sent to your teacher. Stages you haven\'t done will show as not done.</p><div class="row"><button class="btn" id="endyes">Yes</button><button class="btn teal" id="endno">Keep going</button></div></div>';
+ document.body.appendChild(d);$("#endno").focus();$("#endno").onclick=()=>d.remove();$("#endyes").onclick=()=>{d.remove();endEarly()};
+ d.addEventListener("keydown",e=>{if(e.key==="Escape")d.remove()})}
+function endEarly(){if(!S||S.done)return;GEN++;CHOICE_LOCK=null;
+ document.querySelectorAll(".tourdim,.tourbub,.toast").forEach(x=>x.remove());$("#calc").classList.remove("open","spot");$("#calcbtn").classList.remove("spot");
+ S.done=true;S.endedEarly=true;HIDEBAL=false;ATT.status="ended";ATT.t1=Date.now();stopGameClock();save();endedScreen()}
+function resultsCard(){const got=S.scores.reduce((a,s)=>a+s.got,0)+(S.finalAns?S.finalAns.score:0),of=S.scores.reduce((a,s)=>a+s.of,0)+(S.finalAns?1:0);
+ const fa=S.finalAns?(S.finalAns.score>0?"✅ "+faLabel()+" ("+n(S.finalAns.score)+")":"❌ Incorrect"):'<span class="muted">not done</span>';
+ return card('<h3>Your results</h3><table class="tbl"><tr><th>Stage</th><th class="r">Score</th></tr>'+STAGES.map((s,i)=>'<tr><td>'+s.ico+' '+s.name+'</td><td class="r">'+(S.scores[i].of?n(S.scores[i].got)+" / "+S.scores[i].of+" ("+Math.round(100*S.scores[i].got/S.scores[i].of)+"%)":'<span class="muted">not done</span>')+'</td></tr>').join("")+'<tr><td>🫙 Final answer</td><td class="r">'+fa+'</td></tr><tr><th>Total</th><th class="r">'+(of?n(got)+" / "+of+" ("+Math.round(100*got/of)+"%)":"not done")+'</th></tr></table><p class="story">Highest level: <b>Level '+S.highest+'</b> · Final level: <b>Level '+S.level+'</b></p><p class="muted">Your choices: '+esc(choiceText()||"none yet")+'</p><p class="sendst sendline"></p>')}
+function playAgainBtn(){const pb=document.createElement("button");pb.className="btn sun";pb.textContent="🔄 Play again";
+ pb.onclick=()=>{GEN++;newAttempt(S.names,S.cls,S.play);S=fresh(S.play,S.names,S.cls,S.avs);W=makeWorld(S.seed);startGameClock();save();meet()};app.appendChild(pb)}
+function endedScreen(){clear();showTop();
+ card('<div class="end"><div class="emoji">🏁</div><h1>Task ended</h1><p class="story">'+You()+' ended the task early. Your scores have been sent to your teacher.</p><div class="mates" style="justify-content:center">'+S.avs.map(a=>'<figure>'+avatarSVG(a)+'</figure>').join("")+'</div></div>');
+ resultsCard();updSend();playAgainBtn()}
+
+/* ===================== STATE ===================== */
+let S=null;const MODE="Assessment";
+function fresh(play,names,cls,avs){const seed=Math.floor(Math.random()*2147483647);const mates=[];const cpuN=play==="Pairs"?1:2;const pool=CPU_NAMES.filter(x=>!names.includes(x));
+ for(let i=0;i<cpuN;i++)mates.push({name:pool.splice(Math.floor(Math.random()*pool.length),1)[0],av:randomAvatar()});
+ return {v:2,play,names,cls,avs,mates,seed,mode:MODE,level:2,startLevel:null,highest:2,streak:0,balance:START_SAVINGS,newAttempt:true,
+ choices:{},stage:-1,scores:STAGES.map(()=>({got:0,of:0})),eventsUsed:[],house:3,rateBonus:0,rentRise:0,log:[["Starting savings",START_SAVINGS]],chores:[],choresUsed:[],done:false,ending:null,finalBalance:null,finalAns:null,pos:0}}
+function teamName(){return S.names.join(" & ")}
+const you=()=>S.play==="Pairs"?"you two":"you";
+const You=()=>S.play==="Pairs"?"You two":"You";
+
+/* ===================== LIVE (rows are sent to the teacher's live results window) ===================== */
+function faLabel(){const f=S.finalAns;return f.score>0?(f.tries>1?"Correct (try "+f.tries+")":"Correct"):"Incorrect"}
+function rr(a,b,step){step=step||1;return a+step*Math.floor(Math.random()*(Math.floor((b-a)/step)+1))}
+function key(){const t=v=>String(v).toLowerCase().replace(/\s+/g," ").trim();return S.names.map(t).join("&")+"|"+t(S.cls)}
+function choiceText(){const c=S.choices,a=[];
+ if(c.job)a.push(W.jobs[c.job].label);if(c.flat!=null)a.push(W.flats[c.flat].name);if(c.furn)a.push(c.furn==="new"?"New furniture":"Second-hand furniture");
+ if(c.groc)a.push(W.groc[c.groc].label);if(c.car)a.push(c.car==="train"?"Train (no car)":W.cars.find(x=>x.id===c.car).title);
+ if(c.bf)a.push(c.bf==="save"?"Saved on Black Friday":"Black Friday: "+(c.bfItems||[]).map(i=>W.bf[i][0]).join(" + "));
+ if(c.housemate)a.push(c.housemate==="new"?"Found a new housemate":"Split 2 ways");if(c.optional)a.push(c.optional==="keep"?"Kept optional bills":"Cancelled optional bills");
+ if(c.life)a.push(W.life[c.life].label);if(S.chores&&S.chores.length)a.push("Chores done "+S.chores.filter(x=>x[1]).length+"/"+S.chores.length);return a.join("; ")}
+
+/* ===================== MONEY ===================== */
+function hours(){return W.jobs[S.choices.job||"normal"].hours}
+function weeklyPay(){return hours()*(W.rate+S.rateBonus)}
+function takeHomeMonth(){return weeklyPay()*0.9*52/12}
+function monthlyBudget(){return takeHomeMonth()-W.billTot}
+function flat(){return W.flats[S.choices.flat]}
+function rentShare(){const f=flat();const rise=S.rentRise||0;return S.house===2?(f.total+rise)/2:(f.total+rise)/3}
+function transportMonth(){return S.choices.car==="train"?W.train:W.cars.find(c=>c.id===S.choices.car).month+W.fuel}
+function changeBal(d,why){d=r2(d);S.balance=r2(S.balance+d);S.log.push([why,d]);showTop(true)}
+
+/* ===================== RENDER CORE ===================== */
+const app=$("#app");
+let HIDEBAL=false;
+function showTop(anim){$("#top").classList.remove("hide");$("#calcbtn").classList.remove("hide");
+ $("#who").innerHTML=S.avs.map(a=>avatarSVG(a)).join("")+'<span>'+esc(teamName())+' · Class: '+esc(S.cls)+'</span>';
+ const b=$("#jar");b.innerHTML='🫙 <span class="jw">Savings </span>'+(HIDEBAL?"?":m(S.balance));b.classList.toggle("low",!HIDEBAL&&S.balance<1000);
+ if(anim){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
+ $("#lvl").innerHTML='<span class="jw">Level '+S.level+' </span>'+"★".repeat(S.level)+"☆".repeat(3-S.level);$("#lvl").setAttribute("aria-label","Level "+S.level);
+ $("#endbtn").classList.toggle("hide",!!S.done);updSend();drawClock();
+ $("#steps").innerHTML=STAGES.map((s,i)=>'<span title="'+s.name+'" class="'+(i<S.stage||(S.done&&!S.endedEarly)?"done":i===S.stage?"now":"")+'"></span>').join("")}
+function card(html,cls){const d=document.createElement("div");d.className="card "+(cls||"");d.innerHTML=html;app.appendChild(d);return d}
+function clear(){CHOICE_LOCK=null;app.innerHTML="";window.scrollTo(0,0)}
+function stageHead(i,sub){const s=STAGES[i];const d=document.createElement("div");d.className="stagehead";d.style.background=s.color;
+ d.innerHTML='<div class="ico">'+s.ico+'</div><div><small>Stage '+(i+1)+' of 6 · '+s.place+'</small><h2>'+s.name+'</h2>'+(sub?'<div class="story">'+sub+'</div>':"")+'</div>';app.appendChild(d)}
+function nextBtn(label,fn,parent,cls){const b=document.createElement("button");b.className="btn "+(cls||"teal");b.textContent=label||"Next";b.style.marginTop="10px";b.onclick=()=>{b.disabled=true;fn()};(parent||app).appendChild(b);setTimeout(()=>b.focus({preventScroll:true}),250);return b}
+function story(html,cls){return card('<div class="story">'+html+'</div>',cls)}
+function wait(label){return new Promise(r=>nextBtn(label||"Next",r))}
+function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function imgErr(el,e){if(!el.dataset.r&&el.src.indexOf("//thumb.wikimedia.org/")>0){el.dataset.r=1;el.src=el.src.replace("//thumb.wikimedia.org/","//upload.wikimedia.org/");return}el.outerHTML='<div class="emoji">'+e+'</div>'}
+function imgTag(id,emoji,cls){return '<img src="'+IMG[id]+'" alt=""'+(cls?' class="'+cls+'"':"")+' loading="lazy" onerror="imgErr(this,\''+(emoji||"🏠")+'\')">'}
+function L(){return S.level}
+
+/* ===================== QUESTIONS ===================== */
+const FINES=[0,100,250,400],MAXFINE=500,MARKS=[1,0.75,0.5,0.25];
+function ask(q){return new Promise(resolve=>{
+ const c=card('<div class="qtext">'+q.text+'</div><div class="ans">'+(q.pre?'<span class="pre">'+q.pre+'</span>':"")+'<input class="num" inputmode="decimal" autocomplete="off" aria-label="Your answer"><button class="btn chk">Check</button>'+(S.mode==="Practice"&&q.hint?'<button class="btn white how">Show me how</button>':"")+'</div><div class="tries muted" style="margin-top:6px;font-weight:700">Try 1 of 4'+(q.final?"":" · Right first time = no fine")+'</div><div class="fbx"></div>',"q");
+ const inp=c.querySelector("input"),chk=c.querySelector(".chk"),fbx=c.querySelector(".fbx"),how=c.querySelector(".how"),tr=c.querySelector(".tries");let tries=0,usedHow=false;
+ setTimeout(()=>inp.focus({preventScroll:true}),60);c.scrollIntoView({behavior:"smooth",block:"center"});
+ inp.addEventListener("input",()=>inp.classList.remove("pulse"));
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();chk.click()}});
+ if(how)how.onclick=()=>{usedHow=true;how.remove();fbx.innerHTML='<div class="fb hint">💡 <b>How to do it:</b> '+q.hint+'</div>'};
+ chk.onclick=()=>{const v=parseNum(inp.value);
+  if(v===null){inp.classList.add("pulse");fbx.innerHTML='<div class="fb hint">Type a number in the box first.</div>';return}
+  if(CHOICE_LOCK){CHOICE_LOCK();CHOICE_LOCK=null}
+  const ok=Math.abs(v-q.ans)<0.011;tries++;
+  if(ok){finish(true,v);return}
+  if(tries<4){const nf=FINES[tries];
+   const extra=tries===2?" Use the 🧮 calculator and check each step.":tries===3?" <b>Last try!</b>":"";
+   fbx.innerHTML='<div class="fb hint">❌ Not quite. 💡 <b>Hint:</b> '+q.hint+extra+(q.final?"":'<br>💸 Get it right on try '+(tries+1)+' and the fine is <b>$'+nf+'</b>.')+'</div>';
+   tr.textContent="Try "+(tries+1)+" of 4"+(q.final?"":" · fine if right now: $"+nf);inp.select();return}
+  finish(false,v)};
+ function finish(ok,v){inp.disabled=true;chk.remove();if(how)how.remove();tr.remove();
+  let score=ok?MARKS[tries-1]:0;if(ok&&usedHow)score=Math.min(score,0.5);
+  if(q.final){resolve({score,v,tries});fbx.innerHTML=ok?'<div class="fb good">✅ Correct'+(tries>1?" on try "+tries:"")+'!</div>':'<div class="fb bad">❌ The answer is <b>'+m(q.ans)+'</b>. '+(q.explain||"")+'</div>';return}
+  if(S.stage>=0){const st=S.scores[S.stage];st.got+=score;st.of+=1}
+  const fine=ok?FINES[tries-1]:MAXFINE;let html;
+  if(ok)html='<div class="fb good">✅ Correct'+(tries>1?" on try "+tries:"")+'! '+(q.explain?'<span class="muted">'+q.explain+'</span>':"")+(fine?'<br>💸 '+You()+' pay a <b>$'+fine+'</b> fine for needing '+tries+' tries.':"")+'</div>';
+  else html='<div class="fb bad">❌ The answer is <b>'+(q.pre||"")+n(q.ans)+'</b>. '+(q.explain||"")+'<br>💸 No correct answer in 4 tries, so '+you()+' pay the maximum fine of <b>$'+MAXFINE+'</b>.</div>';
+  if(fine)changeBal(-fine,ok?"Fine: correct on try "+tries:"Fine: no correct answer");
+  fbx.innerHTML=html;adapt(tries===1&&ok&&!usedHow,ok);save();
+  nextBtn("Next",()=>resolve(ok),c)}
+})}
+function adapt(firstTry,ok){if(S.stage<0)return;
+ if(firstTry){S.streak++;if(S.streak>=2&&S.level<3){S.level++;S.streak=0;toast("⬆️ Level up! Now at Level "+S.level)}}
+ else{S.streak=0;if(!ok&&S.level>1){S.level--;toast("Back to Level "+S.level+". One step at a time.")}}
+ S.highest=Math.max(S.highest,S.level);showTop()}
+function choose(opts){return new Promise(res=>{const c=card('<div class="choices"></div>');const box=c.querySelector(".choices");
+ opts.forEach(o=>{const b=document.createElement("button");b.className="choice";b.innerHTML=o.html;b.onclick=()=>{box.querySelectorAll("button").forEach(x=>{x.disabled=true;if(x!==b)x.style.opacity=.4});b.classList.add("picked");res(o.value)};box.appendChild(b)});
+ c.scrollIntoView({behavior:"smooth",block:"start"})})}
+let CHOICE_LOCK=null;
+function choosable(opts,body){return new Promise(done=>{const c=card('<p class="muted chnote" style="margin:0 0 8px;font-weight:700">🔁 You can change your mind until you check your first answer.</p><div class="choices"></div>');const box=c.querySelector(".choices");let gen=0;const btns=[];
+ opts.forEach(o=>{const b=document.createElement("button");b.className="choice";b.innerHTML=o.html;b.onclick=()=>{if(b.classList.contains("picked"))return;btns.forEach(x=>{x.classList.remove("picked");x.style.opacity=x===b?1:.6});b.classList.add("picked");start(o.value)};btns.push(b);box.appendChild(b)});
+ function start(v){const my=++gen;while(c.nextSibling)c.nextSibling.remove();
+  CHOICE_LOCK=()=>{btns.forEach(x=>{x.disabled=true;if(!x.classList.contains("picked"))x.style.opacity=.4});c.querySelector(".chnote").textContent="🔒 Choice locked in."};
+  Promise.resolve(body(v)).then(r=>{if(my===gen)done(r)})}
+ c.scrollIntoView({behavior:"smooth",block:"start"})})}
+
+/* ===================== MAP ===================== */
+function sign(cx,y,w,txt,bg,fg,fs){return '<rect x="'+(cx-w/2)+'" y="'+y+'" width="'+w+'" height="22" rx="5" fill="'+bg+'" stroke="'+INK+'" stroke-width="2.2"/><text x="'+cx+'" y="'+(y+16)+'" text-anchor="middle" font-family="Baloo 2,Nunito,sans-serif" font-weight="800" font-size="'+(fs||13)+'" fill="'+(fg||"#fff")+'">'+txt+'</text>'}
+function tick(x,y){return '<g><circle cx="'+x+'" cy="'+y+'" r="13" fill="#5bb450" stroke="'+INK+'" stroke-width="2.5"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">✓</text></g>'}
+function car(x,y,col,sc,tag){sc=sc||1;return '<g transform="translate('+x+','+y+') scale('+sc+')"><path d="M-30 0 L-30 -12 Q-28 -16 -20 -17 L-12 -27 Q-8 -30 8 -30 L16 -29 L26 -17 Q32 -16 32 -10 L32 0Z" fill="'+col+'" stroke="'+INK+'" stroke-width="2"/><path d="M-9 -25 L-2 -25 L-2 -17 L-16 -17Z M2 -25 L13 -25 L20 -17 L2 -17Z" fill="#cfe9ff" stroke="'+INK+'" stroke-width="1.5"/><circle cx="-17" cy="0" r="6.5" fill="'+INK+'"/><circle cx="-17" cy="0" r="2.5" fill="#ccc"/><circle cx="19" cy="0" r="6.5" fill="'+INK+'"/><circle cx="19" cy="0" r="2.5" fill="#ccc"/><rect x="27" y="-14" width="5" height="4" fill="#ffd166"/>'+(tag?'<rect x="-6" y="-24" width="13" height="7" fill="#fff" stroke="'+INK+'" stroke-width="1"/><text x="0.5" y="-18.5" text-anchor="middle" font-size="6" font-weight="800" fill="#c0392b">$</text>':"")+'</g>'}
+function bWork(cx,b,done){const x=cx-80;return '<g>'+
+ '<rect x="'+x+'" y="'+(b-92)+'" width="160" height="92" fill="#fff6e0" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<rect x="'+(x-4)+'" y="'+(b-100)+'" width="168" height="10" fill="#d9cfb8" stroke="'+INK+'" stroke-width="2.2"/>'+
+ sign(cx,b-128,132,"🍏 ASHDALE FRESH","#2e8b57")+
+ '<path d="M'+x+' '+(b-70)+' L'+(x+160)+' '+(b-70)+' L'+(x+160)+' '+(b-58)+' '+Array.from({length:8},(_,i)=>'Q'+(x+150-i*20)+' '+(b-50)+' '+(x+140-i*20)+' '+(b-58)).join(" ")+'Z" fill="#2e8b57" stroke="'+INK+'" stroke-width="2"/>'+
+ Array.from({length:8},(_,i)=>'<rect x="'+(x+i*20+10)+'" y="'+(b-70)+'" width="10" height="12" fill="#fff"/>').join("")+
+ '<rect x="'+(cx-20)+'" y="'+(b-44)+'" width="40" height="44" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2.2"/><path d="M'+cx+' '+(b-44)+' L'+cx+' '+b+'" stroke="'+INK+'" stroke-width="2"/>'+
+ '<rect x="'+(x+8)+'" y="'+(b-44)+'" width="44" height="30" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2"/><rect x="'+(cx+28)+'" y="'+(b-44)+'" width="44" height="30" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2"/>'+
+ '<g>'+[[x+16,"#e74c3c"],[x+25,"#f39c12"],[x+34,"#27ae60"],[x+43,"#e74c3c"],[cx+36,"#f1c40f"],[cx+45,"#27ae60"],[cx+54,"#e67e22"],[cx+63,"#c0392b"]].map(p=>'<circle cx="'+p[0]+'" cy="'+(b-20)+'" r="4" fill="'+p[1]+'" stroke="'+INK+'" stroke-width="1"/>').join("")+'</g>'+
+ '<g transform="translate('+(x+150)+','+(b-2)+')" fill="none" stroke="'+INK+'" stroke-width="1.8"><path d="M0 -20 L-4 -20 L-8 -6 L-24 -6 L-28 -16 L-6 -16"/><circle cx="-10" cy="-1" r="2.2"/><circle cx="-22" cy="-1" r="2.2"/></g>'+
+ (done?tick(x+160,b-128):"")+'</g>'}
+function bRealty(cx,b,done){const x=cx-70;return '<g>'+
+ '<rect x="'+x+'" y="'+(b-118)+'" width="140" height="118" fill="#ffd1dc" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<rect x="'+(x-5)+'" y="'+(b-124)+'" width="150" height="8" fill="#ff6b6b" stroke="'+INK+'" stroke-width="2"/>'+
+ sign(cx,b-150,128,"🔑 SUNNY REALTY","#ff6b6b")+
+ [0,1,2].map(i=>'<rect x="'+(x+12+i*42)+'" y="'+(b-108)+'" width="32" height="26" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2"/>').join("")+
+ '<rect x="'+(x+8)+'" y="'+(b-70)+'" width="78" height="52" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2.2"/>'+
+ [0,1,2].map(i=>'<g transform="translate('+(x+14+i*25)+','+(b-64)+')"><rect width="20" height="26" fill="#fff" stroke="'+INK+'" stroke-width="1.2"/><path d="M3 13 L10 6 L17 13 L17 21 L3 21Z" fill="#7d5ba6"/><rect x="3" y="22" width="14" height="2" fill="#ff6b6b"/></g>').join("")+
+ '<rect x="'+(x+96)+'" y="'+(b-48)+'" width="32" height="48" fill="#7d5ba6" stroke="'+INK+'" stroke-width="2.2"/><circle cx="'+(x+122)+'" cy="'+(b-24)+'" r="2" fill="#ffd166"/>'+
+ '<g transform="translate('+(x-8)+','+b+')"><path d="M0 0 L0 -50" stroke="#8a5a2b" stroke-width="4"/><rect x="-2" y="-48" width="44" height="26" fill="#fff" stroke="'+INK+'" stroke-width="2"/><text x="20" y="-38" text-anchor="middle" font-size="9" font-weight="800" fill="#c0392b" font-family="Nunito,sans-serif">FOR</text><text x="20" y="-27" text-anchor="middle" font-size="9" font-weight="800" fill="#c0392b" font-family="Nunito,sans-serif">LEASE</text></g>'+
+ (done?tick(x+140,b-150):"")+'</g>'}
+function bShops(cx,b,done){const x=cx-85;return '<g>'+
+ '<rect x="'+x+'" y="'+(b-96)+'" width="170" height="96" fill="#e8f6e0" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<path d="M'+(x-6)+' '+(b-96)+' L'+(cx)+' '+(b-122)+' L'+(x+176)+' '+(b-96)+'Z" fill="#5bb450" stroke="'+INK+'" stroke-width="2.5"/>'+
+ sign(cx,b-150,120,"🛍️ SUNNY SHOPS","#5bb450")+
+ '<path d="M'+(cx)+' '+(b-96)+' L'+cx+' '+b+'" stroke="'+INK+'" stroke-width="2.5"/>'+
+ sign(x+42,b-90,72,"HOME STORE","#fff",INK,10)+sign(cx+43,b-90,72,"GROCER","#fff",INK,10)+
+ '<rect x="'+(x+6)+'" y="'+(b-62)+'" width="54" height="42" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2"/>'+
+ '<g transform="translate('+(x+10)+','+(b-26)+')"><rect x="0" y="-10" width="30" height="8" fill="#a66a3c" stroke="'+INK+'" stroke-width="1.2"/><rect x="0" y="-16" width="8" height="8" fill="#fff" stroke="'+INK+'" stroke-width="1.2"/><rect x="8" y="-14" width="22" height="5" fill="#7d5ba6"/><rect x="38" y="-30" width="3" height="28" fill="'+INK+'"/><path d="M33 -30 L46 -30 L43 -38 L36 -38Z" fill="#ffd166" stroke="'+INK+'" stroke-width="1.2"/></g>'+
+ '<rect x="'+(x+64)+'" y="'+(b-48)+'" width="18" height="48" fill="#5bb450" stroke="'+INK+'" stroke-width="2"/>'+
+ '<rect x="'+(cx+6)+'" y="'+(b-62)+'" width="54" height="42" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2"/>'+
+ '<rect x="'+(cx+64)+'" y="'+(b-48)+'" width="18" height="48" fill="#5bb450" stroke="'+INK+'" stroke-width="2"/>'+
+ [[cx+8,"#e74c3c"],[cx+32,"#f39c12"]].map(p=>'<rect x="'+p[0]+'" y="'+(b-14)+'" width="22" height="14" fill="#c8a165" stroke="'+INK+'" stroke-width="1.5"/>'+[0,1,2].map(i=>'<circle cx="'+(p[0]+5+i*6)+'" cy="'+(b-15)+'" r="3.5" fill="'+p[1]+'" stroke="'+INK+'" stroke-width=".8"/>').join("")).join("")+
+ (done?tick(x+170,b-150):"")+'</g>'}
+function bCars(cx,b,done){const x=cx-100;const cols=["#ff6b6b","#2a7bd6","#ffbf3c","#f4f1ea","#5bb450","#7d5ba6"];return '<g>'+
+ '<rect x="'+x+'" y="'+(b-80)+'" width="200" height="80" fill="#b9b9b9" stroke="'+INK+'" stroke-width="2.5"/>'+
+ [0,1,2,3,4].map(i=>'<path d="M'+(x+40+i*32)+' '+(b-78)+' L'+(x+40+i*32)+' '+(b-46)+'" stroke="#fff" stroke-width="2"/>').join("")+
+ '<rect x="'+(x+4)+'" y="'+(b-112)+'" width="40" height="44" fill="#e3d4ff" stroke="'+INK+'" stroke-width="2.2"/><path d="M'+(x)+' '+(b-112)+' L'+(x+48)+' '+(b-112)+' L'+(x+44)+' '+(b-120)+' L'+(x+4)+' '+(b-120)+'Z" fill="#7d5ba6" stroke="'+INK+'" stroke-width="2"/><rect x="'+(x+12)+'" y="'+(b-104)+'" width="24" height="14" fill="#cfe9ff" stroke="'+INK+'" stroke-width="1.5"/><text x="'+(x+24)+'" y="'+(b-77)+'" text-anchor="middle" font-size="8" font-weight="800" font-family="Nunito,sans-serif" fill="'+INK+'">OFFICE</text>'+
+ '<path d="M'+(x+172)+' '+b+' L'+(x+172)+' '+(b-150)+'" stroke="'+INK+'" stroke-width="4"/>'+sign(x+118,b-160,128,"🚗 AMAZING AUTOS","#7d5ba6")+
+ '<path d="M'+(x+50)+' '+(b-118)+' Q'+(x+110)+' '+(b-100)+' '+(x+172)+' '+(b-130)+'" fill="none" stroke="'+INK+'" stroke-width="1.5"/>'+
+ Array.from({length:8},(_,i)=>{const px=x+56+i*14,py=b-115+(i<4?i*3:9-(i-4)*4);return '<path d="M'+px+' '+py+' L'+(px+10)+' '+(py+1)+' L'+(px+5)+' '+(py+11)+'Z" fill="'+["#ff6b6b","#ffbf3c","#1fb5a8","#7d5ba6"][i%4]+'" stroke="'+INK+'" stroke-width="1"/>'}).join("")+
+ car(x+80,b-48,cols[0],.85,1)+car(x+148,b-48,cols[1],.85,1)+car(x+40,b-8,cols[2],.9,1)+car(x+104,b-8,cols[4],.9,1)+car(x+166,b-8,cols[5],.9,1)+
+ (done?tick(x+182,b-160):"")+'</g>'}
+function bMall(cx,b,done){const x=cx-90;return '<g>'+
+ '<rect x="'+x+'" y="'+(b-140)+'" width="180" height="140" fill="#ffe4c4" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<path d="M'+(cx-40)+' '+(b-140)+' Q'+cx+' '+(b-178)+' '+(cx+40)+' '+(b-140)+'Z" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2.5"/><path d="M'+cx+' '+(b-159)+' L'+cx+' '+(b-140)+' M'+(cx-20)+' '+(b-152)+' L'+(cx-20)+' '+(b-140)+' M'+(cx+20)+' '+(b-152)+' L'+(cx+20)+' '+(b-140)+'" stroke="'+INK+'" stroke-width="1.5"/>'+
+ sign(cx,b-134,120,"SUNNY MALL","#ff8a3c")+
+ [0,1,2,3,4].map(i=>'<rect x="'+(x+10+i*34)+'" y="'+(b-104)+'" width="26" height="22" fill="#cfe9ff" stroke="'+INK+'" stroke-width="1.8"/>').join("")+
+ '<rect x="'+(x+8)+'" y="'+(b-76)+'" width="50" height="34" fill="'+INK+'" stroke="'+INK+'" stroke-width="2"/><text x="'+(x+33)+'" y="'+(b-62)+'" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">BLACK</text><text x="'+(x+33)+'" y="'+(b-50)+'" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">FRIDAY</text>'+
+ '<rect x="'+(x+122)+'" y="'+(b-76)+'" width="50" height="34" fill="#c0392b" stroke="'+INK+'" stroke-width="2"/><text x="'+(x+147)+'" y="'+(b-62)+'" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">SALE</text><text x="'+(x+147)+'" y="'+(b-49)+'" text-anchor="middle" font-size="11" font-weight="800" fill="#ffd166" font-family="Nunito,sans-serif">-50%</text>'+
+ '<rect x="'+(cx-28)+'" y="'+(b-54)+'" width="56" height="54" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2.5"/><path d="M'+cx+' '+(b-54)+' L'+cx+' '+b+'" stroke="'+INK+'" stroke-width="2"/>'+
+ [[x+4,"#ff6b6b"],[x+176,"#1fb5a8"]].map(p=>'<path d="M'+p[0]+' '+(b-40)+' L'+p[0]+' '+(b-150)+'" stroke="'+INK+'" stroke-width="1"/><ellipse cx="'+p[0]+'" cy="'+(b-160)+'" rx="9" ry="11" fill="'+p[1]+'" stroke="'+INK+'" stroke-width="1.8"/>').join("")+
+ (done?tick(x+180,b-140):"")+'</g>'}
+function bHome(cx,b,done){const x=cx-50;return '<g>'+
+ '<rect x="'+(x+70)+'" y="'+(b-120)+'" width="12" height="24" fill="#a66a3c" stroke="'+INK+'" stroke-width="2"/>'+
+ '<rect x="'+x+'" y="'+(b-70)+'" width="100" height="70" fill="#fff0a8" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<polygon points="'+(x-12)+','+(b-70)+' '+cx+','+(b-120)+' '+(x+112)+','+(b-70)+'" fill="#ff6b6b" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<rect x="'+(cx-11)+'" y="'+(b-38)+'" width="22" height="38" fill="#7d5ba6" stroke="'+INK+'" stroke-width="2"/><circle cx="'+(cx+6)+'" cy="'+(b-18)+'" r="1.8" fill="#ffd166"/>'+
+ '<rect x="'+(x+8)+'" y="'+(b-56)+'" width="22" height="20" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2"/><rect x="'+(x+70)+'" y="'+(b-56)+'" width="22" height="20" fill="#cfe9ff" stroke="'+INK+'" stroke-width="2"/>'+
+ '<path d="M'+(x+19)+' '+(b-56)+' L'+(x+19)+' '+(b-36)+' M'+(x+8)+' '+(b-46)+' L'+(x+30)+' '+(b-46)+' M'+(x+81)+' '+(b-56)+' L'+(x+81)+' '+(b-36)+' M'+(x+70)+' '+(b-46)+' L'+(x+92)+' '+(b-46)+'" stroke="'+INK+'" stroke-width="1.5"/>'+
+ Array.from({length:6},(_,i)=>'<rect x="'+(x-8+i*8)+'" y="'+(b-18)+'" width="5" height="18" fill="#fff" stroke="'+INK+'" stroke-width="1"/>').join("")+
+ '<circle cx="'+(x+90)+'" cy="'+(b-8)+'" r="9" fill="#5bb450" stroke="'+INK+'" stroke-width="1.8"/><circle cx="'+(x+87)+'" cy="'+(b-11)+'" r="2" fill="#ff8fb8"/>'+
+ sign(cx,b-148,96,"HOME 🏡","#fffdf6",INK)+(done?tick(x+100,b-148):"")+'</g>'}
+function tree(x,y,s){s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')"><rect x="-4" y="-10" width="8" height="16" fill="#8d5524" stroke="'+INK+'" stroke-width="2"/><circle cx="0" cy="-26" r="18" fill="#5bb450" stroke="'+INK+'" stroke-width="2.5"/><circle cx="-6" cy="-31" r="5" fill="#7ccf6c"/></g>'}
+function lamp(x,y){return '<g><path d="M'+x+' '+y+' L'+x+' '+(y-58)+' Q'+x+' '+(y-64)+' '+(x+8)+' '+(y-64)+'" fill="none" stroke="'+INK+'" stroke-width="3"/><ellipse cx="'+(x+10)+'" cy="'+(y-62)+'" rx="5" ry="3" fill="#ffd166" stroke="'+INK+'" stroke-width="1.5"/></g>'}
+const ROAD="M20 450 L170 450 C260 450 280 250 370 250 C460 250 480 450 570 450 C660 450 680 250 770 250 L970 250 C1050 250 1060 450 1130 450 L1185 450";
+const STOPS=[[170,450,0],[370,250,1],[570,450,0],[770,250,1],[970,250,1],[1130,450,0]];// x, y, 1 = building above the road, 0 = below
+const TOPS=[128,150,150,160,178,148];// how far each building reaches above its base
+function walkerSVG(){const all=[...S.avs.map(a=>({av:a})),...S.mates];
+ return '<g id="walker" class="walker">'+all.map((p,i)=>'<g transform="translate('+(i*26-(all.length-1)*13)+',0) scale(.3) translate(-60,-248)">'+avatarSVG(p.av).replace(/^<svg[^>]*>/,"<g>").replace(/<\/svg>$/,"</g>")+'</g>').join("")+'</g>'}
+function bench(x,y){return '<g transform="translate('+x+','+y+')"><rect x="-26" y="-12" width="52" height="6" fill="#a66a3c" stroke="'+INK+'" stroke-width="1.5"/><rect x="-26" y="-22" width="52" height="5" fill="#a66a3c" stroke="'+INK+'" stroke-width="1.5"/><path d="M-20 -6 L-20 4 M20 -6 L20 4" stroke="'+INK+'" stroke-width="3"/></g>'}
+function mapSVG(){const done=i=>S.done||i<S.stage||(i===S.stage&&S.atBuilding===false);
+ let s='<svg viewBox="0 0 1200 650" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map of Sunny Street">'+
+ '<rect width="1200" height="650" fill="#bfe8a8"/>'+
+ '<path d="M0 0 H1200 V30 Q900 60 600 28 Q300 0 0 36Z" fill="#d9f0ff"/>'+
+ '<circle cx="1150" cy="58" r="28" fill="#ffbf3c" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<ellipse cx="120" cy="210" rx="70" ry="24" fill="#8fd3ff" stroke="'+INK+'" stroke-width="2.5"/>'+
+ '<ellipse cx="860" cy="470" rx="95" ry="30" fill="#8fd3ff" stroke="'+INK+'" stroke-width="2.5"/><path d="M800 470 Q815 462 830 470 M880 478 Q895 470 910 478" fill="none" stroke="#fff" stroke-width="2"/>'+
+ '<ellipse cx="380" cy="580" rx="60" ry="20" fill="#8fd3ff" stroke="'+INK+'" stroke-width="2.5"/>'+
+ tree(40,110,1)+tree(250,90,.9)+tree(60,370,1)+tree(230,360,.8)+tree(500,140,1)+tree(610,110,.9)+tree(540,300,.8)+
+ tree(290,520,.9)+tree(470,620,1)+tree(700,560,1)+tree(1010,560,.9)+tree(960,420,.8)+tree(1100,200,1)+tree(1180,320,.8)+tree(760,620,.8)+
+ bench(940,530)+bench(560,210)+
+ '<g font-size="18"><text x="150" y="300">🌼</text><text x="660" y="470">🌷</text><text x="1050" y="380">🌼</text><text x="420" y="500">🌷</text><text x="600" y="610">🌼</text></g>'+
+ '<path d="'+ROAD+'" fill="none" stroke="'+INK+'" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>'+
+ '<path d="'+ROAD+'" fill="none" stroke="#e9e2d2" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>'+
+ '<path d="'+ROAD+'" fill="none" stroke="#8d8d93" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>'+
+ '<path id="road" d="'+ROAD+'" fill="none" stroke="#fffdf6" stroke-width="3" stroke-dasharray="20 14"/>'+
+ '<g transform="translate(26,412)"><path d="M0 0 L0 -50" stroke="'+INK+'" stroke-width="3"/><rect x="-2" y="-66" width="44" height="18" rx="4" fill="#2a7bd6" stroke="'+INK+'" stroke-width="2"/><text x="20" y="-53" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">START</text></g>'+
+ '<g class="cloud"><ellipse cx="100" cy="40" rx="50" ry="14" fill="#fff" opacity=".85"/><ellipse cx="130" cy="32" rx="30" ry="12" fill="#fff" opacity=".85"/></g>';
+ const fns=[bWork,bRealty,bShops,bCars,bMall,bHome];
+ STOPS.forEach(([x,y,up],i)=>{const b=up?y-34:y+40+TOPS[i];s+=fns[i](x,b,i===5?S.done:done(i))});
+ s+=walkerSVG();
+ return s+'</svg>'}
+function roadEl(){return document.getElementById("road")}
+function lenAtX(x){const p=roadEl();let lo=0,hi=p.getTotalLength();for(let k=0;k<40;k++){const mid=(lo+hi)/2;if(p.getPointAtLength(mid).x<x)lo=mid;else hi=mid}return (lo+hi)/2}
+function placeWalker(l){const w=$("#walker"),p=roadEl();if(!w||!p)return;const pt=p.getPointAtLength(l);w.setAttribute("transform","translate("+pt.x+","+(pt.y+6)+")")}
+function showMap(caption){const d=document.createElement("div");d.className="mapbox";d.innerHTML=mapSVG()+'<div class="mapcap">'+caption+'</div>';app.appendChild(d);placeWalker(S.mapL||0);return d}
+function walk(toIdx){const g=GEN;return new Promise(res=>{const from=S.mapL||0,to=lenAtX(STOPS[toIdx][0]);
+ const w=$("#walker");w.classList.add("walking");const t0=performance.now(),ms=Math.min(3600,600+Math.abs(to-from)*3.5);
+ const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ function frame(t){const f=reduce?1:Math.min(1,(t-t0)/ms);placeWalker(from+(to-from)*f);
+  if(f<1)requestAnimationFrame(frame);else{w.classList.remove("walking");S.mapL=to;if(g===GEN)res()}}
+ requestAnimationFrame(frame)})}
+
+/* ===================== START ===================== */
+let draftAv=[],draftTouched=[],buildEnd=0,buildTimer=null;
+const BUILD_MS=4*60*1000;
+const RW_MS=window.__fastReveal?3:190;
+function revealWords(root){return new Promise(res=>{const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);const spans=[];
+ nodes.forEach(t=>{if(!t.nodeValue.trim())return;const fr=document.createDocumentFragment();t.nodeValue.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){fr.appendChild(document.createTextNode(w));return}const sp=document.createElement("span");sp.className="rw";sp.textContent=w;fr.appendChild(sp);spans.push(sp)});t.parentNode.replaceChild(fr,t)});
+ const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(reduce){spans.forEach(x=>x.classList.add("on"));res();return}
+ let i=0;const tick=()=>{if(i>=spans.length){res();return}const sp=spans[i++];sp.classList.add("on");setTimeout(tick,RW_MS+(/[.!?:–]$/.test(sp.textContent)?RW_MS*1.5:0))};tick()})}
+async function startScreen(){clear();
+ const c=card('<div class="rv"><p class="title">Moving Out</p><h2 style="margin-top:.2em">Sunny Street ☀️</h2><p class="story">Build your avatar, move in with your housemates and walk around Sunny Street making money choices. Your numbers are different from everyone else\'s, and they change every time you play, so do your own maths!</p><h3>How are you playing?</h3></div>'+
+ '<div class="modepick hide"><button class="choice" data-p="Solo"><div class="emoji">🧍</div><b>Solo</b><small>Just me (plus 2 computer housemates)</small></button><button class="choice" data-p="Pairs"><div class="emoji">🧑‍🤝‍🧑</div><b>Pairs</b><small>Two of us on one device (plus 1 computer housemate)</small></button></div>');
+ await revealWords(c.querySelector(".rv"));
+ const mp=c.querySelector(".modepick");mp.classList.remove("hide");mp.classList.add("fadein");
+ mp.querySelectorAll(".choice").forEach(b=>b.onclick=()=>howItWorks(b.dataset.p))}
+async function howItWorks(play){clear();
+ const c=card('<span class="tag teal">'+(play==="Pairs"?"🧑‍🤝‍🧑 Pairs":"🧍 Solo")+'</span><div class="rv"><h2 style="margin-top:.4em">How it works</h2><ul class="list"><li>⏱️ You have <b>4 minutes</b> to build your avatar.</li><li>🗺️ Walk to <b>6 places</b> and make money choices.</li><li>🧮 Use the <b>calculator</b> in the corner.</li><li>💸 <b>4 tries</b> per question. Right first time = no fine. Then <b>$100</b>, <b>$250</b>, <b>$400</b> or <b>$500</b> if you never get it.</li><li>🧹 Do your <b>chores</b>. Skipping them costs money!</li><li>🫙 At the end, work out your <b>final savings</b>.</li><li>⚠️ Play in one go and don\'t close the tab!</li></ul></div><div class="row hide" id="hw"><button class="btn white" id="hwb">⬅ Back</button><button class="btn teal" id="gotit">Got it ➜</button></div>');
+ await revealWords(c.querySelector(".rv"));
+ const r=$("#hw");r.classList.remove("hide");r.classList.add("fadein");$("#hwb").onclick=startScreen;$("#gotit").onclick=()=>who(play);setTimeout(()=>{const g=$("#gotit");if(g)g.focus({preventScroll:true})},100)}
+function who(play){clear();const two=play==="Pairs";
+ const c=card('<h2>'+(two?"Who's playing?":"Who are you?")+'</h2><div class="row"><label>'+(two?"Player 1 first name":"First name")+'<br><input type="text" id="n1" autocomplete="off" maxlength="20"></label>'+(two?'<label>Player 2 first name<br><input type="text" id="n2" autocomplete="off" maxlength="20"></label>':"")+(LINKCLS?'<span class="pill" style="align-self:center">Class: '+esc(LINKCLS)+'</span>':'<label>Class<br><input type="text" id="cl" placeholder="Year.Class (e.g. 9.1)" autocomplete="off" maxlength="12" style="width:200px"></label>')+'</div><p></p><div class="row"><button class="btn white" id="back">⬅ Back</button><button class="btn" id="go" disabled>Next ➜</button> <span id="msg" class="muted"></span></div>');
+ const ins=[...c.querySelectorAll("input")],go=$("#go");const upd=()=>go.disabled=!ins.every(i=>i.value.trim());ins.forEach(i=>{i.oninput=upd;i.onkeydown=e=>{if(e.key==="Enter"&&!go.disabled){e.preventDefault();go.click()}}});ins[0].focus();
+ $("#back").onclick=startScreen;
+ go.onclick=async()=>{go.disabled=true;
+  const names=[$("#n1").value.trim()].concat(two?[$("#n2").value.trim()]:[]),cls=LINKCLS||$("#cl").value.trim();
+  newAttempt(names,cls,play);save();
+  draftAv=names.map(()=>randomAvatar());draftTouched=names.map(()=>({}));
+  buildEnd=Date.now()+BUILD_MS;clearInterval(buildTimer);buildTimer=setInterval(()=>tickBuild(play,names,cls),500);
+  stylePick(play,names,cls,0)}}
+function fmtTime(ms){const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+function tickBuild(play,names,cls){const left=buildEnd-Date.now();const el=$("#btimer");
+ if(el){el.textContent="⏱ "+fmtTime(left);el.classList.toggle("low",left<=30000)}
+ if(left<=0){clearInterval(buildTimer);buildTimer=null;
+  draftAv.forEach((a,i)=>{const r=randomAvatar();AV_KEYS.forEach(k=>{if(!draftTouched[i][k])a[k]=r[k]})});
+  toast("⏰ Time's up! We picked the rest for you.");finishBuild(play,names,cls)}}
+function finishBuild(play,names,cls){clearInterval(buildTimer);buildTimer=null;
+ S=fresh(play,names,cls,draftAv.map(x=>Object.assign({},x)));W=makeWorld(S.seed);startGameClock();save();meet()}
+function stylePick(play,names,cls,idx){clear();const touched=draftTouched[idx];
+ const c=card('<div class="bhead"><h2 style="margin:0">'+(names.length>1?esc(names[idx])+": pick":"Pick")+' a starting style</h2><span class="timer" id="btimer">⏱ '+fmtTime(buildEnd-Date.now())+'</span></div><p class="muted" style="margin:.3em 0 .8em">Choose a starting style. You can customise everything next.</p><div class="styles">'+PRESETS.map((p,i)=>'<button class="choice" data-i="'+i+'">'+avatarSVG(presetAvatar(i),{bust:true})+'<b>'+p[0]+' '+p[1]+'</b></button>').join("")+'</div>');
+ c.querySelectorAll(".styles .choice").forEach(b=>b.onclick=()=>{draftAv[idx]=presetAvatar(Number(b.dataset.i));AV_KEYS.forEach(k=>touched[k]=true);builder(play,names,cls,idx)})}
+function builder(play,names,cls,idx,tab){clear();const a=draftAv[idx],touched=draftTouched[idx];tab=tab||0;
+ const c=card('<div class="bhead"><h2 style="margin:0">Make '+(names.length>1?esc(names[idx])+"'s":"your")+' avatar</h2><span class="timer" id="btimer">⏱ '+fmtTime(buildEnd-Date.now())+'</span></div><p class="muted" style="margin:.3em 0 .8em">Pick from each tab. When the timer runs out, anything you haven\'t picked is chosen for you'+(names.length>1?" (for both players)":"")+'.</p><div class="builder"><div class="stage" id="prev"></div><div><div class="btabs" id="btabs"></div><div id="ctl"></div></div></div><div class="row" style="margin-top:8px"><button class="btn white" id="sty">⬅ Styles</button><button class="btn white" id="rnd">🎲 Surprise me</button><button class="btn" id="ok">'+(idx<names.length-1?"Next player ➜":"Done ➜")+'</button></div>');
+ const ctl=$("#ctl");
+ function draw(){$("#prev").innerHTML=avatarSVG(a);
+  $("#btabs").innerHTML=AV_TABS.map((t,i)=>'<button class="btab'+(i===tab?" sel":"")+'" data-t="'+i+'">'+t[0]+'</button>').join("");
+  $("#btabs").querySelectorAll(".btab").forEach(b=>b.onclick=()=>{tab=Number(b.dataset.t);draw()});
+  ctl.innerHTML=AV_TABS[tab][1].map(([lab,k])=>{const col=COLS[k],arr=col||OPT[k];return '<label>'+lab+(touched[k]?' <span style="color:var(--leaf)">✓</span>':"")+'</label><div class="opts">'+arr.map((v,i)=>'<button class="opt'+(col?" swatch":"")+(a[k]===i?" sel":"")+'" data-k="'+k+'" data-i="'+i+'" '+(col?'style="background:'+v+'" aria-label="'+lab+' '+(i+1)+'"':"")+'>'+(col?"":v)+'</button>').join("")+'</div>'}).join("");
+  ctl.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{a[b.dataset.k]=Number(b.dataset.i);touched[b.dataset.k]=true;draw()})}
+ draw();$("#sty").onclick=()=>stylePick(play,names,cls,idx);$("#rnd").onclick=()=>{Object.assign(a,randomAvatar());AV_KEYS.forEach(k=>touched[k]=true);draw()};
+ $("#ok").onclick=()=>{AV_KEYS.forEach(k=>touched[k]=true);
+  if(idx<names.length-1){stylePick(play,names,cls,idx+1);return}
+  finishBuild(play,names,cls)}}
+let TOUR_SEEN=false;
+async function meet(){clear();showTop();
+ const mc=card('<h2>Meet your housemates 🏠</h2><div class="mates">'+S.avs.map((a,i)=>'<figure>'+avatarSVG(a)+'<figcaption>'+esc(S.names[i])+'</figcaption></figure>').join("")+S.mates.map(p=>'<figure>'+avatarSVG(p.av)+'<figcaption>'+p.name+' 🤖</figcaption></figure>').join("")+'</div><p class="story">'+You()+' and '+S.mates.map(p=>p.name).join(" and ")+' are moving out together. Rent, bills and groceries are split <b>3 ways</b>. '+You()+' start with <b>'+m(START_SAVINGS)+'</b> in savings.</p>');
+ const st=mc.querySelector(".story");st.classList.add("rv");const g=GEN;await revealWords(st);if(g!==GEN)return;
+ if(!TOUR_SEEN){await sleepG(400);await calcTour();TOUR_SEEN=true}
+ await wait("Start the warm-up ➜");warmup()}
+
+/* ===================== WARM-UP ===================== */
+async function warmup(){clear();
+ card('<h2>Warm-up 🔥</h2><p class="story">Three quick questions to find your starting level. No hints and no fines here!</p>');
+ const a=rr(35,65,5),b=rr(3,6),c=rr(12,98)*10,d=rr(20,39)*20;
+ const Q=[{text:"You earn <b>$"+a+"</b> a shift. How much for <b>"+b+"</b> shifts?",ans:a*b},{text:"Find <b>10%</b> of <b>$"+c+"</b>.",ans:c/10},{text:"Rent is <b>$"+d+"</b> a week. How much is that for a <b>year</b> (52 weeks)?",ans:d*52}];
+ let right=0;for(const w of Q)right+=await warmQ(w);
+ S.level=right<=1?1:right===2?2:3;S.startLevel=S.level;S.highest=S.level;save();showTop();
+ card('<h3>You got '+right+' out of 3 🎯</h3><p class="story">Starting at <b>Level '+S.level+'</b>. Two right first time in a row = level up. The questions change to match how you\'re going.</p>');
+ await wait("Head out onto Sunny Street ➜");const g=GEN;await calcReminder();if(g===GEN)runStage(0)}
+/* ===================== CALCULATOR TOUR ===================== */
+async function calcReminder(){const btn=$("#calcbtn");btn.classList.add("spot");const bub=document.createElement("div");bub.className="tourbub fadein";bub.setAttribute("role","status");bub.innerHTML="🧮 <b>Remember:</b> your calculator is in the corner whenever you need it!";document.body.appendChild(bub);
+ await new Promise(r=>setTimeout(r,window.__fastReveal?50:3000));bub.remove();btn.classList.remove("spot")}
+async function calcTour(){const dim=document.createElement("div");dim.className="tourdim";document.body.appendChild(dim);
+ const btn=$("#calcbtn"),calc=$("#calc");btn.classList.add("spot");calc.classList.add("spot");
+ const bub=document.createElement("div");bub.className="tourbub";bub.setAttribute("role","dialog");document.body.appendChild(bub);
+ const step=(html,label)=>new Promise(r=>{bub.innerHTML=html+'<div style="margin-top:10px"><button class="btn teal">'+label+'</button></div>';const b=bub.querySelector("button");b.onclick=r;setTimeout(()=>b.focus({preventScroll:true}),150)});
+ const pause=ms=>new Promise(r=>setTimeout(r,ms));
+ await step('<h3 style="margin:0 0 .3em">🧮 Meet your calculator</h3>This button opens your calculator. It stays in the corner for the whole game, so use it whenever you need it!',"Show me ➜");
+ calc.classList.add("open");bub.classList.add("side");bub.innerHTML='<h3 style="margin:0 0 .3em">Watch…</h3>Working out 40 × 26';
+ window.calcPress("C");for(const k of ["4","0","×","2","6","="]){const kb=[...document.querySelectorAll("#ckeys button")].find(b=>b.textContent===k);if(kb)kb.classList.add("keyflash");window.calcPress(k);await pause(420);if(kb)kb.classList.remove("keyflash")}
+ await step('<h3 style="margin:0 0 .3em">How to use it</h3>Tap the keys (or use your keyboard). <b>=</b> works it out, <b>C</b> clears it and <b>⌫</b> deletes the last digit. Have a go now if you like!',"Next ➜");
+ await step('<h3 style="margin:0 0 .3em">Ready to start</h3>Tap 🧮 again to hide the calculator. Type your answers in the boxes on the page. Good luck!',"Start the game ➜");
+ window.calcPress("C");calc.classList.remove("open","spot");btn.classList.remove("spot");dim.remove();bub.remove()}
+function warmQ(w){return new Promise(res=>{const c=card('<div class="qtext">'+w.text+'</div><div class="ans"><span class="pre">$</span><input class="num" inputmode="decimal"><button class="btn chk">Check</button></div><div class="fbx"></div>',"q");
+ const inp=c.querySelector("input"),b=c.querySelector(".chk");inp.focus({preventScroll:true});inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();b.click()}};
+ b.onclick=()=>{const v=parseNum(inp.value);if(v===null){inp.classList.add("pulse");return}const ok=Math.abs(v-w.ans)<0.011;inp.disabled=true;b.remove();
+  c.querySelector(".fbx").innerHTML=ok?'<div class="fb good">✅ Correct!</div>':'<div class="fb bad">The answer is $'+n(w.ans)+'.</div>';res(ok?1:0)}})}
+
+/* ===================== STAGES ===================== */
+async function runStage(i){
+ S.stage=i;S.atBuilding=true;
+ save();clear();showTop();
+ showMap("Walking to: "+STAGES[i].place);await walk(i);
+ await sleepG(250);
+ await [stagePay,stageRental,stageHome,stageCar,stageBF,stageBudget][i]();
+ await bonusQ(i);
+ S.atBuilding=false;
+ if(i<5){await lifeEvent(i);await choreStop(i);runStage(i+1)} else finalAnswer()}
+
+async function stagePay(){stageHead(0,"You've got a job as a cashier at Ashdale Fresh, earning <b>$"+W.rate+" per hour</b>.");
+ story("Will "+you()+" work <b>normal hours</b> or pick up <b>extra shifts</b>?");
+ S.choices.job=await choose(Object.entries(W.jobs).map(([k,j])=>({value:k,html:'<div class="emoji">'+j.emoji+'</div><b>'+j.label+'</b><small>'+j.desc+'</small>'})));save();
+ const h=hours(),r=W.rate,wk=h*r,tax=wk/10,home=wk-tax;
+ await ask({text:"You work <b>"+h+" hours</b> at <b>$"+r+" per hour</b>. How much do you earn per week?"+(L()===1?"<br><span class=muted>"+h+" × $"+r+" = ?</span>":""),pre:"$",ans:wk,hint:"Multiply the hours by the pay per hour: "+h+" × "+r+".",explain:h+" × $"+r+" = "+m(wk)});
+ if(L()===1){await ask({text:"<b>10%</b> of your pay goes to tax. Find 10% of "+m(wk)+". (10% = ÷ 10)",pre:"$",ans:tax,hint:"Divide by 10: "+n(wk)+" ÷ 10.",explain:m(wk)+" ÷ 10 = "+m(tax)});
+  await ask({text:"How much do you take home each week? ("+m(wk)+" − "+m(tax)+")",pre:"$",ans:home,hint:"Pay minus tax.",explain:m(wk)+" − "+m(tax)+" = "+m(home)})}
+ else await ask({text:"<b>10%</b> of your pay goes to tax. How much do you <b>take home</b> each week?",pre:"$",ans:home,hint:"Find 10% (÷ 10), then subtract it from your pay.",explain:"10% of "+m(wk)+" = "+m(tax)+"; "+m(wk)+" − "+m(tax)+" = "+m(home)});
+ if(L()<3){await ask({text:"How much do you take home in a <b>year</b>? (weekly × 52)",pre:"$",ans:home*52,hint:n(home)+" × 52.",explain:m(home)+" × 52 = "+m(home*52)});
+  await ask({text:"How much do you take home each <b>month</b>? (yearly ÷ 12)",pre:"$",ans:home*52/12,hint:n(home*52)+" ÷ 12.",explain:m(home*52)+" ÷ 12 = "+m(home*52/12)})}
+ else await ask({text:"How much do you take home each <b>month</b>? (× 52 ÷ 12)",pre:"$",ans:home*52/12,hint:"Weekly × 52 = a year, then ÷ 12 = a month.",explain:m(home)+" × 52 = "+m(home*52)+"; ÷ 12 = "+m(home*52/12)});
+ card('<h3>Your personal bills (per month)</h3><table class="tbl"><tr><th>Bill</th><th>Type</th><th class="r">Cost</th></tr>'+W.bills.map(([b,v,t])=>'<tr><td>'+b+'</td><td>'+t+'</td><td class="r">$'+v+'</td></tr>').join("")+'</table>');
+ const tot=W.billTot,b=monthlyBudget();
+ await ask({text:"Add up your bills. What is your <b>monthly budget</b>? (take-home per month − bills)",pre:"$",ans:b,hint:"Bills: "+W.bills.map(x=>"$"+x[1]).join(" + ")+". Then take that away from your monthly take-home pay.",explain:"Bills = "+m(tot)+"; "+m(takeHomeMonth())+" − "+m(tot)+" = "+m(b)});
+ const r30=b/10*3;
+ await ask({text:"You want to spend <b>30%</b> of your monthly budget on rent. What is 30% of "+m(b)+"? (Find 10%, then × 3)",pre:"$",ans:r30,hint:"10% = "+n(b)+" ÷ 10. Then × 3.",explain:"10% = "+m(b/10)+"; × 3 = "+m(r30)});
+ S.rentBudget=r30;save()}
+
+async function stageRental(){stageHead(1,"Three housemates need a 3-bedroom rental. Everything is split <b>3 ways</b>.");
+ story("Your rent budget is <b>"+m(S.rentBudget)+"</b> per month. Pick a rental:");
+ await choosable(W.flats.map((f,i)=>({value:i,html:imgTag(f.id)+'<b>'+f.name+'</b><small>📍 '+f.sub+' · 3 bedrooms</small><div class="big">$'+f.pw+' pw</div><small>Utilities: '+(f.util.length?f.util.map(u=>u[0]+" $"+u[1]).join(", ")+" per month":"included")+'</small><small>✓ '+f.inc+'</small>'})),async v=>{S.choices.flat=v;save();
+ const f=flat(),U=f.util.length?f.util.map(u=>"$"+u[1]).join(" + "):"$0";
+ if(L()===1){await ask({text:"Rent for one year = $"+f.pw+" × 52.",pre:"$",ans:f.year,hint:f.pw+" × 52.",explain:"$"+f.pw+" × 52 = "+m(f.year)});
+  await ask({text:"Rent per month = "+m(f.year)+" ÷ 12.",pre:"$",ans:f.month,hint:"Divide by 12.",explain:m(f.year)+" ÷ 12 = "+m(f.month)});
+  await ask({text:"Total per month = rent "+m(f.month)+" + utilities "+U+". Then ÷ 3 for your share. What is your share?",pre:"$",ans:f.share,hint:"Add the rent and utilities, then divide by 3.",explain:"("+m(f.month)+" + "+m(f.utilTot)+") ÷ 3 = "+m(f.share)})}
+ else if(L()===2){await ask({text:"What is the rent for <b>one month</b>? (× 52, then ÷ 12)",pre:"$",ans:f.month,hint:"$"+f.pw+" × 52, then ÷ 12.",explain:"$"+f.pw+" × 52 = "+m(f.year)+"; ÷ 12 = "+m(f.month)});
+  await ask({text:"Add the utilities and split 3 ways. What is <b>your share</b> per month?",pre:"$",ans:f.share,hint:"(rent per month + utilities) ÷ 3.",explain:"("+m(f.month)+" + "+m(f.utilTot)+") ÷ 3 = "+m(f.share)})}
+ else await ask({text:"What is <b>your share</b> of the rent and utilities per month?",pre:"$",ans:f.share,hint:"Weekly rent × 52 ÷ 12, add the utilities, then ÷ 3.",explain:"$"+f.pw+" × 52 ÷ 12 = "+m(f.month)+"; + "+m(f.utilTot)+" = "+m(f.total)+"; ÷ 3 = "+m(f.share)});
+ story(f.share<=S.rentBudget+0.001?"✅ "+m(f.share)+" is within your rent budget of "+m(S.rentBudget)+".":"⚠️ "+m(f.share)+" is <b>more</b> than your rent budget of "+m(S.rentBudget)+". Be careful with money!");
+ story("Before moving in, you pay a <b>bond</b> of <b>4 weeks' rent</b>, split 3 ways. It comes out of your savings.");
+ await ask({text:L()===1?"Bond = $"+f.pw+" × 4 = "+m(f.pw*4)+". Your share is a third (÷ 3). How much?":"How much is <b>your share</b> of the bond? (4 weeks' rent ÷ 3)",pre:"$",ans:f.bond,hint:"$"+f.pw+" × 4, then ÷ 3.",explain:"$"+f.pw+" × 4 = "+m(f.pw*4)+"; ÷ 3 = "+m(f.bond)});
+ changeBal(-f.bond,"Bond (your share)");save()})}
+
+async function stageHome(){stageHead(2,"Furnish your room and do the first grocery shop.");
+ story("You need a bed, bedspread, sheets, pillows, curtains and towels. Where will "+you()+" buy them?");
+ S.choices.furn=await choose(Object.entries(W.furn).map(([k,f])=>({value:k,html:'<div class="emoji">'+f.emoji+'</div><b>'+f.label+'</b><small>'+f.items.map(i=>i[0]+" $"+i[1]).join(" · ")+'</small>'})));save();
+ const F=W.furn[S.choices.furn];
+ card('<h3>'+F.label+'</h3><table class="tbl"><tr><th>Item</th><th class="r">Price each</th><th class="r">Quantity</th></tr>'+F.items.map(([a,p,q])=>'<tr><td>'+a+'</td><td class="r">$'+p+'</td><td class="r">'+q+'</td></tr>').join("")+'</table>');
+ if(L()===1){const [a,p,q]=F.items[2];await ask({text:"Sheet sets are <b>$"+p+"</b> each and you need <b>"+q+"</b>. How much is that?",pre:"$",ans:p*q,hint:p+" × "+q+".",explain:"$"+p+" × "+q+" = "+m(p*q)});
+  await ask({text:"Now add everything up: "+F.items.map(([a,p,q])=>q>1?"$"+p+"×"+q:"$"+p).join(" + ")+". What is the total?",pre:"$",ans:F.total,hint:"Do each price × quantity, then add them all.",explain:"Total = "+m(F.total)})}
+ else await ask({text:"What is the <b>total cost</b> of your furniture?"+(L()===3?" <span class=muted>(Watch the quantities!)</span>":""),pre:"$",ans:F.total,hint:"For each row do price × quantity, then add all the rows.",explain:F.items.map(([a,p,q])=>"$"+p+"×"+q).join(" + ")+" = "+m(F.total)});
+ changeBal(-F.total,"Furniture");save();
+ story("Now the <b>weekly grocery shop</b> for all three housemates. Which shop?");
+ S.choices.groc=await choose(Object.entries(W.groc).map(([k,g])=>({value:k,html:'<div class="emoji">'+g.emoji+'</div><b>'+g.label+'</b><small>'+(k==="budget"?"Home brand items and specials":"The brands you like, no specials")+'</small>'})));save();
+ const G=W.groc[S.choices.groc];
+ card('<h3>'+G.label+': shopping list</h3><table class="tbl"><tr><th>Item</th><th class="r">Price</th><th class="r">Quantity</th>'+(L()===1?'<th class="r">Cost</th>':"")+'</tr>'+G.items.map(([a,p,q,d],i)=>'<tr><td>'+a+(d&&d!=="per kg"?' <span class="tag coral">'+d+'</span>':"")+'</td><td class="r">'+(p==null?"":"$"+p+(d==="per kg"?" per kg":""))+'</td><td class="r">'+q+'</td>'+(L()===1?'<td class="r">'+(i===5?"?":"$"+G.costs[i])+'</td>':"")+'</tr>').join("")+'</table><p class="muted">"2 for $X" = pay $X for two. "BUY 1 GET 1 FREE" = two for the price of one. "per kg" = price for 1 kilogram.</p>');
+ if(L()===1){const pd=G.items[5][3];await ask({text:"Pasta: you need <b>4</b> packets. "+(pd?"The deal is <b>"+pd+"</b>.":"Each packet is <b>$"+G.items[5][1]+"</b>.")+" How much is the pasta?",pre:"$",ans:G.costs[5],hint:pd?"4 packets = two lots of 2.":"4 × $"+G.items[5][1]+".",explain:"Pasta = "+m(G.costs[5])});
+  story("The total for the week is <b>"+m(G.total)+"</b>.");
+  await ask({text:"Split <b>3 ways</b>. How much do you pay per week?",pre:"$",ans:G.share,hint:n(G.total)+" ÷ 3.",explain:m(G.total)+" ÷ 3 = "+m(G.share)})}
+ else{await ask({text:"What is the <b>total</b> for the week?",pre:"$",ans:G.total,hint:"Price × quantity for each row (careful with the deals), then add.",explain:G.costs.map(x=>"$"+x).join(" + ")+" = "+m(G.total)});
+  if(L()===2)await ask({text:"Split <b>3 ways</b>. How much do you pay per week?",pre:"$",ans:G.share,hint:"Total ÷ 3.",explain:m(G.total)+" ÷ 3 = "+m(G.share)});
+  else await ask({text:"You pay a third. How much do you spend on groceries per <b>month</b>? (÷ 3, × 52, ÷ 12)",pre:"$",ans:G.month,hint:"Weekly share = total ÷ 3. Then × 52 ÷ 12.",explain:m(G.total)+" ÷ 3 = "+m(G.share)+"; × 52 ÷ 12 = "+m(G.month)})}
+ save()}
+
+async function stageCar(){stageHead(3,"How will "+you()+" get to work? Car or train?");
+ const cb=monthlyBudget()*0.15;S.carBudget=cb;
+ card('<h3>🚗 Ashdale Amazing Autos: Car Payment Plan</h3><p class="story">Loan: <b>5 years</b> (60 payments) · <b>$19 per month</b> for every $1,000 · Car yard tax: <b>10%</b> of the monthly payment · Insurance: <b>$'+W.ins+' per month</b> · Fuel: about <b>$'+W.fuel+' per month</b></p><p class="story">Your car budget is <b>15%</b> of your monthly budget: <b>'+m(cb)+'</b> per month (not counting fuel).</p>');
+ await choosable([...W.cars.map(c=>({value:c.id,html:imgTag(c.id,"🚗")+'<b>'+c.title+'</b><div class="big">'+m(c.price)+'</div>'})),{value:"train",html:'<div class="emoji">🚆</div><b>No car, catch the train</b><small>SmartRider: about $'+W.train+' per month</small>'}],async v=>{S.choices.car=v;save();
+ if(S.choices.car==="train"){const c=W.cars[0];
+  await ask({text:"The train costs about <b>$"+W.train+" per month</b>. How much is that for a <b>year</b>?",pre:"$",ans:W.train*12,hint:"× 12 months.",explain:"$"+W.train+" × 12 = "+m(W.train*12)});
+  await ask({text:"How much do you save <b>per month</b> compared with the cheapest car (Mazda3: "+m(c.month)+" + $"+W.fuel+" fuel)?",pre:"$",ans:r2(c.month+W.fuel-W.train),hint:"Car per month + fuel, then − $"+W.train+".",explain:m(c.month)+" + $"+W.fuel+" − $"+W.train+" = "+m(c.month+W.fuel-W.train)});
+  save();return}
+ const c=W.cars.find(x=>x.id===S.choices.car);
+ if(L()===1){await ask({text:"How many $1,000s are in "+m(c.price)+"? (÷ 1,000)",ans:c.k,hint:"Take three zeros off.",explain:m(c.price)+" ÷ 1,000 = "+c.k});
+  await ask({text:"Monthly payment (MP) = "+c.k+" × $19.",pre:"$",ans:c.mp,hint:c.k+" × 19.",explain:c.k+" × $19 = "+m(c.mp)});
+  await ask({text:"Tax = 10% of "+m(c.mp)+" (÷ 10).",pre:"$",ans:c.tax,hint:"Divide by 10.",explain:m(c.mp)+" ÷ 10 = "+m(c.tax)});
+  story("So each month you pay "+m(c.mp)+" + "+m(c.tax)+" tax + $"+W.ins+" insurance = <b>"+m(c.month)+"</b>.")}
+ else{await ask({text:"What is the <b>monthly payment</b> (MP) for the "+c.title+"?",pre:"$",ans:c.mp,hint:"Price ÷ 1,000, then × $19.",explain:m(c.price)+" ÷ 1,000 = "+c.k+"; × $19 = "+m(c.mp)});
+  await ask({text:"Add the <b>10% tax</b> and the <b>$"+W.ins+" insurance</b>. What is the total per month?",pre:"$",ans:c.month,hint:"Tax = MP ÷ 10. Then MP + tax + insurance.",explain:m(c.mp)+" + "+m(c.tax)+" + $"+W.ins+" = "+m(c.month)});
+  if(L()===3)await ask({text:"How much will you pay over the whole loan? ((MP + tax) × 60)",pre:"$",ans:c.fin,hint:"(MP + tax) × 60.",explain:"("+m(c.mp)+" + "+m(c.tax)+") × 60 = "+m(c.fin)})}
+ story(c.month<=cb+0.001?"✅ "+m(c.month)+" is within your car budget of "+m(cb)+".":"⚠️ "+m(c.month)+" is <b>over</b> your car budget of "+m(cb)+". That will squeeze your budget.");
+ save()})}
+
+async function stageBF(){stageHead(4,"It's Black Friday at the mall! Sales everywhere…");
+ story("Shop the sales, or keep your savings safe?");
+ const c=await choose([{value:"shop",html:'<div class="emoji">🛍️</div><b>Go shopping</b><small>Pick 2 things on sale</small>'},{value:"save",html:'<div class="emoji">🐷</div><b>Save the money</b><small>Keep your savings for later</small>'}]);
+ S.choices.bf=c;save();
+ if(c==="save"){await ask({text:"Instead, you put <b>$"+W.save40+" a week</b> aside for <b>"+W.weeks+" weeks</b>. How much is that?",pre:"$",ans:W.save40*W.weeks,hint:W.save40+" × "+W.weeks+".",explain:"$"+W.save40+" × "+W.weeks+" = "+m(W.save40*W.weeks)});
+  story("Smart move. Your savings stay safe 🐷");save();return}
+ story("Pick <b>two</b> items. You can tap a chosen item to swap it until you check your first answer.");
+ const cc=card('<div class="choices"></div>');const box=cc.querySelector(".choices");const sel=[],btns=[];let gen=0;
+ await new Promise(done=>{
+  const reset=()=>{gen++;CHOICE_LOCK=null;while(cc.nextSibling)cc.nextSibling.remove()};
+  const go=()=>{const my=++gen;while(cc.nextSibling)cc.nextSibling.remove();S.choices.bfItems=sel.slice();save();
+   CHOICE_LOCK=()=>{btns.forEach((x,j)=>{x.disabled=true;x.style.opacity=sel.includes(j)?1:.4})};
+   bfQs(sel.slice()).then(()=>{if(my===gen)done()})};
+  W.bf.forEach(([nm,e,p,o],i)=>{const b=document.createElement("button");b.className="choice";b.innerHTML=imgTag("bf_"+BFIMG[nm],e,"bfimg")+'<b>'+nm+'</b><div class="big">$'+p+'</div><span class="tag coral">'+o+'% OFF</span>';
+   b.onclick=()=>{const k=sel.indexOf(i);
+    if(k>=0){sel.splice(k,1);b.classList.remove("picked");reset();btns.forEach(x=>x.style.opacity=1);return}
+    if(sel.length>=2)return;sel.push(i);b.classList.add("picked");
+    if(sel.length===2){btns.forEach((x,j)=>x.style.opacity=sel.includes(j)?1:.6);go()}};btns.push(b);box.appendChild(b)})});
+ save()}
+async function bfQs(sel){
+ for(const i of sel){const [nm,e,p,o]=W.bf[i];const ten=p/10,k=o/10,sv=ten*k,pay=p-sv;
+  story(e+" <b>"+nm+"</b>: $"+p+", <b>"+o+"% off</b>");
+  if(L()===1){await ask({text:"Find 10% of $"+p+" (÷ 10).",pre:"$",ans:ten,hint:p+" ÷ 10.",explain:"$"+p+" ÷ 10 = "+m(ten)});
+   await ask({text:o+"% is "+k+" lots of 10%. How much do you save? ("+m(ten)+" × "+k+")",pre:"$",ans:sv,hint:n(ten)+" × "+k+".",explain:m(ten)+" × "+k+" = "+m(sv)})}
+  else if(L()===2)await ask({text:"How much do you <b>save</b>?",pre:"$",ans:sv,hint:"10% = price ÷ 10. Then × "+k+" (because "+o+"% = "+k+" × 10%).",explain:"10% = "+m(ten)+"; × "+k+" = "+m(sv)});
+  await ask({text:"What is the <b>sale price</b> you pay?",pre:"$",ans:pay,hint:L()===3?"Saving = (price ÷ 10) × "+k+". Then price − saving.":"Price − saving.",explain:"$"+p+" − "+m(sv)+" = "+m(pay)});
+  changeBal(-pay,nm+" (Black Friday)")}}
+
+async function stageBudget(){stageHead(5,"Back home. Six months in, it's time to sort out your monthly budget.");
+ story("Keep or cancel your <b>optional</b> bills ("+W.bills.filter(b=>b[2]==="Optional").map(b=>b[0].toLowerCase()+" $"+b[1]).join(", ")+")?");
+ S.choices.optional=await choose([{value:"keep",html:'<div class="emoji">🏋️</div><b>Keep them</b><small>Gym, music and movies stay</small>'},{value:"cancel",html:'<div class="emoji">✂️</div><b>Cancel them</b><small>Save money every month</small>'}]);
+ story("What kind of weekend life do "+you()+" want?");
+ S.choices.life=await choose(Object.entries(W.life).map(([k,l])=>({value:k,html:'<div class="emoji">'+l.emoji+'</div><b>'+l.label+'</b><small>'+l.desc+'</small><div class="big">$'+l.pw+' per week</div>'})));save();
+ const lw=W.life[S.choices.life].pw,lm=lw*52/12;
+ if(L()===1){await ask({text:"$"+lw+" per week × 52 = ? (spending for a year)",pre:"$",ans:lw*52,hint:lw+" × 52.",explain:"$"+lw+" × 52 = "+m(lw*52)});
+  await ask({text:m(lw*52)+" ÷ 12 = ? (per month)",pre:"$",ans:lm,hint:"Divide by 12.",explain:m(lw*52)+" ÷ 12 = "+m(lm)})}
+ else await ask({text:"How much is $"+lw+" per week, <b>per month</b>? (× 52 ÷ 12)",pre:"$",ans:lm,hint:lw+" × 52, then ÷ 12.",explain:"$"+lw+" × 52 ÷ 12 = "+m(lm)});
+ const G=W.groc[S.choices.groc],rows=[["Rent + utilities (your share)",rentShare()],["Groceries",G.month*(S.house===2?1.5:1)],["Phone",W.phone],[S.choices.car==="train"?"Train":"Car (loan + tax + insurance + fuel)",transportMonth()]];
+ if(S.choices.optional==="keep")rows.push(["Optional bills",W.optTot]);rows.push([W.life[S.choices.life].label+" spending",lm]);
+ const tot=rows.reduce((a,b)=>a+b[1],0),pay=takeHomeMonth(),left=pay-tot;
+ card('<h3>Your monthly budget</h3><table class="tbl"><tr><th>Expense</th><th class="r">Per month</th></tr>'+rows.map(([a,v])=>'<tr><td>'+a+'</td><td class="r">'+m(v)+'</td></tr>').join("")+'<tr><th>Take-home pay</th><th class="r">'+m(pay)+'</th></tr></table>');
+ if(L()===1)await ask({text:"The bills add up to <b>"+m(tot)+"</b>. How much is left each month? ("+m(pay)+" − "+m(tot)+")",pre:"$",ans:left,hint:"Take-home pay − bills.",explain:m(pay)+" − "+m(tot)+" = "+m(left)});
+ else{await ask({text:"What is the <b>total</b> of your monthly bills?",pre:"$",ans:tot,hint:"Add every row in the expense column.",explain:"Total = "+m(tot)});
+  await ask({text:"How much money is <b>left</b> each month?",pre:"$",ans:left,hint:"Take-home pay − total bills.",explain:m(pay)+" − "+m(tot)+" = "+m(left)})}
+ await ask({text:"This happens for the <b>next 6 months</b>. How much does that "+(left>=0?"add to":"take from")+" your savings? (money left × 6)",pre:"$",ans:Math.abs(r2(left)*6),hint:"Money left each month × 6"+(left<0?" (it's a loss, so just type the amount)":"")+".",explain:m(Math.abs(left))+" × 6 = "+m(Math.abs(r2(left)*6))});
+ changeBal(r2(left)*6,"6 months of budget");save()}
+
+/* ===================== QUESTION BANK (one extra question per stage, picked at random each game) ===================== */
+function stageBank(i){const l=L(),h=hours(),r=W.rate,wk=h*r,home=wk*0.9,c=S.choices;
+ if(i===0)return [
+  {text:"Pay day is every <b>fortnight</b> (2 weeks). How much do you take home each fortnight?",ans:home*2,hint:"Weekly take-home pay ("+m(home)+") × 2.",explain:m(home)+" × 2 = "+m(home*2)},
+  l===1?{text:"Your boss offers overtime at <b>time-and-a-half</b>. What is time-and-a-half of $"+r+" an hour? ($"+r+" × 1.5)",ans:r*1.5,hint:"Half of "+r+" is "+n(r/2)+". Add it to "+r+".",explain:"$"+r+" × 1.5 = "+m(r*1.5)}
+   :{text:"You work <b>4 hours overtime</b> at <b>time-and-a-half</b> ($"+r+" × 1.5 an hour). How much do you earn for the overtime (before tax)?",ans:r*1.5*4,hint:"$"+r+" × 1.5 = overtime rate. Then × 4 hours.",explain:"$"+r+" × 1.5 = "+m(r*1.5)+"; × 4 = "+m(r*6)},
+  {text:"Your employer also pays <b>12% super</b> on your weekly pay of "+m(wk)+". How much super is that per week?",ans:wk*0.12,hint:"10% = "+m(wk/10)+", 1% = "+m(wk/100)+". 12% = 10% + 1% + 1%.",explain:m(wk/10)+" + "+m(wk/100)+" + "+m(wk/100)+" = "+m(wk*0.12)}];
+ if(i===1){const f=flat(),pws=W.flats.map(x=>x.pw),hi=Math.max(...pws),lo=Math.min(...pws);return [
+  {text:"The dearest rental is <b>$"+hi+" pw</b> and the cheapest is <b>$"+lo+" pw</b>. How much more per week is the dearest one?",ans:hi-lo,hint:hi+" − "+lo+".",explain:"$"+hi+" − $"+lo+" = "+m(hi-lo)},
+  {text:"The rent is <b>$"+f.pw+" per week</b> for the house. What is <b>your share</b> per week (split 3 ways)?",ans:f.pw/3,hint:f.pw+" ÷ 3.",explain:"$"+f.pw+" ÷ 3 = "+m(f.pw/3)},
+  l===3?{text:"The lease is for <b>26 weeks</b> (6 months). How much rent do <b>you</b> pay over the whole lease? ($"+f.pw+" pw, split 3 ways)",ans:f.pw*26/3,hint:f.pw+" × 26, then ÷ 3.",explain:"$"+f.pw+" × 26 = "+m(f.pw*26)+"; ÷ 3 = "+m(f.pw*26/3)}
+   :{text:"The lease is for <b>26 weeks</b> (6 months). How much rent is that for the house? ($"+f.pw+" × 26)",ans:f.pw*26,hint:f.pw+" × 26.",explain:"$"+f.pw+" × 26 = "+m(f.pw*26)}]}
+ if(i===2){const N=W.furn.new.total,U=W.furn.used.total,B=W.groc.budget,R=W.groc.brand,G=W.groc[c.groc],milk=G.items[1][1];return [
+  {text:"New furniture costs <b>"+m(N)+"</b> and second-hand costs <b>"+m(U)+"</b>. What is the difference in price?",ans:N-U,hint:"Bigger total − smaller total.",explain:m(N)+" − "+m(U)+" = "+m(N-U)},
+  {text:"The brand-name shop is <b>"+m(R.total)+"</b> a week and the budget shop is <b>"+m(B.total)+"</b>. How much "+(l===3?"would the house save in a <b>year</b> (52 weeks) by":"does the house save each week by")+" choosing the budget shop?",ans:l===3?(R.total-B.total)*52:R.total-B.total,hint:"Brand − budget"+(l===3?", then × 52.":"."),explain:m(R.total)+" − "+m(B.total)+" = "+m(R.total-B.total)+(l===3?"; × 52 = "+m((R.total-B.total)*52):"")},
+  {text:"A <b>2 L</b> bottle of milk costs <b>$"+milk+"</b>. What is the price <b>per litre</b>?",ans:milk/2,hint:milk+" ÷ 2.",explain:"$"+milk+" ÷ 2 = "+m(milk/2)}]}
+ if(i===3){if(c.car==="train"){const c0=W.cars[0],save=c0.month+W.fuel-W.train;return [
+   {text:"The train costs <b>$"+W.train+" per month</b>. How much is that for <b>6 months</b>?",ans:W.train*6,hint:W.train+" × 6.",explain:"$"+W.train+" × 6 = "+m(W.train*6)},
+   {text:"The cheapest car would cost <b>"+m(c0.month+W.fuel)+"</b> a month (with fuel). The train is <b>$"+W.train+"</b> a month. How much do you save in a <b>year</b>?",ans:save*12,hint:"("+n(c0.month+W.fuel)+" − "+W.train+") × 12.",explain:m(save)+" × 12 = "+m(save*12)},
+   {text:"Insurance for a car would be <b>$"+W.ins+" a month</b>. How much is that for a <b>year</b>?",ans:W.ins*12,hint:W.ins+" × 12.",explain:"$"+W.ins+" × 12 = "+m(W.ins*12)}]}
+  const cc=W.cars.find(x=>x.id===c.car);return [
+   {text:"Fuel costs about <b>$"+W.fuel+" a month</b>. How much is fuel for a <b>year</b>?",ans:W.fuel*12,hint:W.fuel+" × 12.",explain:"$"+W.fuel+" × 12 = "+m(W.fuel*12)},
+   {text:"Insurance is <b>$"+W.ins+" a month</b>. How much is insurance for a <b>year</b>?",ans:W.ins*12,hint:W.ins+" × 12.",explain:"$"+W.ins+" × 12 = "+m(W.ins*12)},
+   {text:"Your car costs <b>"+m(cc.month)+"</b> a month plus <b>$"+W.fuel+"</b> fuel. How much is that "+(l===1?"each month altogether?":"for a whole <b>year</b>?"),ans:l===1?cc.month+W.fuel:(cc.month+W.fuel)*12,hint:"Add them"+(l===1?".":", then × 12."),explain:m(cc.month)+" + $"+W.fuel+" = "+m(cc.month+W.fuel)+(l===1?"":"; × 12 = "+m((cc.month+W.fuel)*12))}]}
+ if(i===4){if(c.bf==="shop"){const it=(c.bfItems||[]).map(k=>W.bf[k]),sv=it.map(([a,e,p,o])=>p*o/100),pay=it.map(([a,e,p,o])=>p-p*o/100);return [
+   {text:"Add up the <b>sale prices</b> you paid for your two items. How much did you spend altogether?",ans:pay[0]+pay[1],hint:m(pay[0])+" + "+m(pay[1])+".",explain:m(pay[0])+" + "+m(pay[1])+" = "+m(pay[0]+pay[1])},
+   {text:"How much did you <b>save</b> altogether on your two items?",ans:sv[0]+sv[1],hint:"Add the two savings: "+m(sv[0])+" + "+m(sv[1])+".",explain:m(sv[0])+" + "+m(sv[1])+" = "+m(sv[0]+sv[1])},
+   {text:"The full price of both items together was <b>"+m(it[0][2]+it[1][2])+"</b>. How much would <b>10% off</b> that total have saved?",ans:(it[0][2]+it[1][2])/10,hint:"10% = ÷ 10.",explain:m(it[0][2]+it[1][2])+" ÷ 10 = "+m((it[0][2]+it[1][2])/10)}]}
+  const tv=W.bf.find(b=>b[0]==="TV"),s=W.save40;return [
+   {text:"If you keep saving <b>$"+s+" a week</b> for a whole <b>year</b> (52 weeks), how much is that?",ans:s*52,hint:s+" × 52.",explain:"$"+s+" × 52 = "+m(s*52)},
+   {text:"The TV you skipped was <b>$"+tv[2]+"</b> with <b>"+tv[3]+"% off</b>. How much would the sale price have been?",ans:tv[2]*(100-tv[3])/100,hint:"10% = $"+tv[2]/10+". Find "+tv[3]+"%, then take it off.",explain:"$"+tv[2]+" − "+m(tv[2]*tv[3]/100)+" = "+m(tv[2]*(100-tv[3])/100)},
+   {text:"You save <b>$"+s+" a week</b>. How much is that every <b>fortnight</b>?",ans:s*2,hint:s+" × 2.",explain:"$"+s+" × 2 = "+m(s*2)}]}
+ const lw=W.life[c.life].pw,G=W.groc[c.groc];return [
+  {text:"Your "+W.life[c.life].label.toLowerCase()+" costs <b>$"+lw+" a week</b>. How much is that for a <b>year</b>?",ans:lw*52,hint:lw+" × 52.",explain:"$"+lw+" × 52 = "+m(lw*52)},
+  {text:"The optional bills (gym, music, movies) cost <b>$"+W.optTot+" a month</b>. How much is that for a <b>year</b>?",ans:W.optTot*12,hint:W.optTot+" × 12.",explain:"$"+W.optTot+" × 12 = "+m(W.optTot*12)},
+  {text:"Your share of the groceries is <b>"+m(G.share)+" a week</b>. How much is that for a <b>year</b>?",ans:G.share*52,hint:n(G.share)+" × 52.",explain:m(G.share)+" × 52 = "+m(G.share*52)}]}
+async function bonusQ(i){const q=pick(stageBank(i));story("⭐ One more before you go…");await ask({text:q.text,pre:"$",ans:r2(q.ans),hint:q.hint,explain:q.explain});save()}
+/* ===================== LIFE EVENTS (new random numbers every time) ===================== */
+function eventPool(){const car=S.choices.car&&S.choices.car!=="train";const L3=L();const h=hours(),r=W.rate;
+ const ev=[
+ {id:"bonus",make(){const B=L3===1?rr(150,300,50):L3===2?rr(200,400,50):rr(300,600,50),k=B*0.9;
+  return L3===1?{title:"💼 Work bonus!",text:"You get a <b>$"+B+"</b> bonus for employee of the month. 10% goes to tax. How much tax is that?",ans:B/10,hint:"10% = ÷ 10.",explain:"$"+B+" ÷ 10 = "+m(B/10)+" (you keep "+m(k)+")",money:k,why:"Work bonus (after tax)"}
+  :{title:"💼 Work bonus!",text:"You get a <b>$"+B+"</b> bonus. 10% goes to tax. How much do you <b>keep</b>?",ans:k,hint:"10% = ÷ 10. Then subtract it from the bonus.",explain:"$"+B+" − "+m(B/10)+" = "+m(k),money:k,why:"Work bonus (after tax)"}}},
+ {id:"payrise",make(){const inc=L3===1?rpickM([1,2]):rpickM([1,1.5,2]);const ans=L3===1?h*inc:L3===2?h*inc*52:h*inc*52/12;
+  return {title:"📈 Pay rise!",text:L3===1?"Your pay goes up <b>$"+n(inc)+" per hour</b>. You work "+h+" hours a week. How much more per week?":L3===2?"Your pay goes up <b>$"+n(inc)+" per hour</b>. How much more per <b>year</b> before tax? ("+h+" hours × 52 weeks)":"Your pay goes up <b>$"+n(inc)+" per hour</b>. How much more per <b>month</b> before tax? (hours × 52 ÷ 12)",
+  ans,hint:"$"+n(inc)+" × "+h+" hours = extra per week."+(L3>1?" Then × 52"+(L3===3?" ÷ 12":"")+".":""),explain:"$"+n(inc)+" × "+h+(L3>1?" × 52"+(L3===3?" ÷ 12":""):"")+" = "+m(ans),money:0,after(){S.rateBonus=inc},story:"📈 Nice! You now earn <b>"+m(W.rate+inc)+" per hour</b>. This will show in your budget."}}},
+ {id:"rent",make(){const R=rpickM([18,27,36,45]),mo=R*52/12;const ans=L3===1?R/3:L3===2?mo:mo/3;
+  return {title:"🏠 Rent rise",text:L3===1?"The rent goes up <b>$"+R+" per week</b> for the house, split 3 ways. How much more do you pay per week?":L3===2?"The rent goes up <b>$"+R+" per week</b> for the house. How much more per <b>month</b> for the house? (× 52 ÷ 12)":"The rent goes up <b>$"+R+" per week</b> for the house. How much more do <b>you</b> pay per month? (× 52 ÷ 12 ÷ 3)",
+  ans,hint:L3===1?R+" ÷ 3.":R+" × 52 ÷ 12"+(L3===3?", then ÷ 3":"")+".",explain:L3===1?"$"+R+" ÷ 3 = "+m(ans):L3===2?"$"+R+" × 52 ÷ 12 = "+m(mo):"$"+R+" × 52 ÷ 12 = "+m(mo)+"; ÷ 3 = "+m(ans),money:0,after(){S.rentRise=mo},story:"🏠 Your rent share is now higher. This will show in your budget."}}},
+ {id:"power",make(){if(L3<3){const P=rr(20,36)*15;return {title:"⚡ Power bill shock",text:"A big power bill of <b>$"+P+"</b> arrives, split 3 ways. How much do you pay?",ans:P/3,hint:"Divide by 3.",explain:"$"+P+" ÷ 3 = "+m(P/3),money:-P/3,why:"Power bill"}}
+  const P=rr(28,40)*15,A=rr(6,P/30-1)*10,ans=P/3-A;return {title:"⚡ Power bill shock",text:"A power bill of <b>$"+P+"</b> arrives, split 3 ways. You'd already put aside <b>$"+A+"</b>. How much <b>extra</b> must you pay?",ans,hint:P+" ÷ 3, then − "+A+".",explain:"$"+P+" ÷ 3 = "+m(P/3)+"; − $"+A+" = "+m(ans),money:-ans,why:"Power bill"}}},
+ {id:"fridge",make(){const F=60*rr(13,20),d=rpickM([20,25,30]),sale=F*(100-d)/100,sh=sale/3;
+  if(L3===1)return {title:"🧊 The fridge breaks!",text:"A new fridge costs <b>$"+F+"</b>, split 3 ways. How much do you pay?",ans:F/3,hint:F+" ÷ 3.",explain:"$"+F+" ÷ 3 = "+m(F/3),money:-F/3,why:"New fridge (your share)"};
+  if(L3===2)return {title:"🧊 The fridge breaks!",text:"A new fridge is <b>$"+F+"</b> with <b>"+d+"% off</b>. What is the sale price? (10% method)",ans:sale,hint:"10% = $"+F/10+". Find "+d+"%, then price − saving.",explain:"$"+F+" − "+m(F-sale)+" = "+m(sale)+" (your share is "+m(sh)+")",money:-sh,why:"New fridge (your share)"};
+  return {title:"🧊 The fridge breaks!",text:"A new fridge is <b>$"+F+"</b> with <b>"+d+"% off</b>, split 3 ways. How much do you pay?",ans:sh,hint:"10% = $"+F/10+". Find "+d+"%, take it off, then ÷ 3.",explain:"$"+F+" − "+m(F-sale)+" = "+m(sale)+"; ÷ 3 = "+m(sh),money:-sh,why:"New fridge (your share)"}}},
+ {id:"phone",make(){if(L3===1){const R=rr(80,150,10),C=rr(20,40,5);return {title:"📱 Cracked phone screen",text:"You drop your phone. The repair is <b>$"+R+"</b> plus <b>$"+C+"</b> for a case. How much altogether?",ans:R+C,hint:"Add them.",explain:"$"+R+" + $"+C+" = "+m(R+C),money:-(R+C),why:"Phone repair"}}
+  const Rp=rr(24,32)*10,I=rr(8,15);
+  if(L3===2)return {title:"📱 Cracked phone screen",text:"The repair costs <b>$"+Rp+"</b>. Phone insurance would have cost <b>$"+I+" per month</b>. How much is that insurance per year?",ans:I*12,hint:I+" × 12.",explain:"$"+I+" × 12 = "+m(I*12),money:-Rp,why:"Phone repair"};
+  return {title:"📱 Cracked phone screen",text:"The repair costs <b>$"+Rp+"</b>. Insurance would have cost <b>$"+I+" per month</b>. How much would insurance have saved over 1 year?",ans:Rp-I*12,hint:"$"+I+" × 12, then $"+Rp+" − that.",explain:"$"+Rp+" − "+m(I*12)+" = "+m(Rp-I*12),money:-Rp,why:"Phone repair"}}},
+ {id:"tyres",need:()=>car,make(){const T=rr(12,18)*10;
+  if(L3===1)return {title:"🛞 New tyres",text:"Your car needs <b>4</b> tyres at <b>$"+T+"</b> each. How much altogether?",ans:4*T,hint:"4 × "+T+".",explain:"4 × $"+T+" = "+m(4*T),money:-4*T,why:"New tyres"};
+  if(L3===2){const f=rr(3,6)*10;return {title:"🛞 New tyres",text:"<b>4</b> tyres at <b>$"+T+"</b> each, plus <b>$"+f+"</b> fitting. How much altogether?",ans:4*T+f,hint:"4 × "+T+", then + "+f+".",explain:"4 × $"+T+" + $"+f+" = "+m(4*T+f),money:-(4*T+f),why:"New tyres"}}
+  const d=rpickM([10,20,25]),ans=4*T*(100-d)/100;return {title:"🛞 New tyres",text:"<b>4</b> tyres at <b>$"+T+"</b> each, with <b>"+d+"% off</b>. How much do you pay?",ans,hint:"4 × "+T+" = "+4*T+". Then take off "+d+"%.",explain:"$"+4*T+" − "+m(4*T-ans)+" = "+m(ans),money:-ans,why:"New tyres"}}},
+ {id:"fine",need:()=>car,make(){const F=rr(3,6)*20;
+  if(L3===1){const l=rr(15,30,5);return {title:"🅿️ Parking fine",text:"An <b>$"+F+"</b> parking fine and a <b>$"+l+"</b> late fee. How much do you pay?",ans:F+l,hint:"Add them.",explain:"$"+F+" + $"+l+" = "+m(F+l),money:-(F+l),why:"Parking fine"}}
+  const p=L3===2?10:25,ans=F*(100+p)/100;return {title:"🅿️ Parking fine",text:"A <b>$"+F+"</b> parking fine, paid late, so <b>"+p+"%</b> is added. How much do you pay?",ans,hint:p+"% of "+F+" = "+n(F*p/100)+". Then add it on.",explain:"$"+F+" + "+m(F*p/100)+" = "+m(ans),money:-ans,why:"Parking fine"}}},
+ {id:"smartrider",need:()=>S.choices.car==="train",make(){const T=rr(30,60,5),c=10;
+  if(L3<3)return {title:"🚆 Lost SmartRider",text:"You lose your SmartRider. A new card is <b>$"+c+"</b> and you top up <b>$"+T+"</b>. How much is that?",ans:c+T,hint:"Add them.",explain:"$"+c+" + $"+T+" = "+m(c+T),money:-(c+T),why:"New SmartRider"};
+  const w=rr(3,5);return {title:"🚆 Lost SmartRider",text:"A new SmartRider is <b>$"+c+"</b>, then you top up <b>$"+T+"</b> a week for <b>"+w+" weeks</b>. How much altogether?",ans:c+T*w,hint:T+" × "+w+", then + "+c+".",explain:"$"+T+" × "+w+" + $"+c+" = "+m(c+T*w),money:-(c+T*w),why:"New SmartRider"}}},
+ {id:"overtime",make(){if(L3===1){const H=rr(6,12);return {title:"⏰ Christmas shifts",text:"You work <b>"+H+"</b> extra hours at <b>$"+r+"</b> an hour. How much extra do you earn (before tax)?",ans:H*r,hint:H+" × "+r+".",explain:H+" × $"+r+" = "+m(H*r)+" (you keep "+m(H*r*0.9)+" after tax)",money:H*r*0.9,why:"Christmas shifts (after tax)"}}
+  const H=rr(5,10)*2,k=H*r*0.9;return {title:"⏰ Christmas shifts",text:"You work <b>"+H+"</b> extra hours at <b>$"+r+"</b> an hour, then pay 10% tax. How much do you keep?",ans:k,hint:"Hours × $"+r+", then take away 10%.",explain:m(H*r)+" − "+m(H*r/10)+" = "+m(k),money:k,why:"Christmas shifts (after tax)"}}}];
+ return ev.filter(e=>(!e.need||e.need())&&!S.eventsUsed.includes(e.id))}
+function rpickM(a){return a[Math.floor(Math.random()*a.length)]}
+async function lifeEvent(i){
+ if(i===3){await housemate();return}
+ const pool=eventPool();if(!pool.length)return;const pe=pick(pool);const e=pe.make();S.eventsUsed.push(pe.id);save();
+ clear();showTop();showMap("On the way… something happens!");
+ card('<span class="tag coral">LIFE EVENT</span><h2>'+e.title+'</h2>',"event");
+ await ask({text:e.text,pre:"$",ans:r2(e.ans),hint:e.hint,explain:e.explain});
+ if(e.after)e.after();
+ if(e.money){changeBal(e.money,e.why);story(e.money>0?"💰 "+m(e.money)+" goes into your savings.":"💸 "+m(-e.money)+" comes out of your savings.")}
+ else if(e.story)story(e.story);
+ save();await wait("Keep walking ➜")}
+async function housemate(){clear();showTop();showMap("Housemate drama!");const f=flat(),leaver=S.mates[S.mates.length-1];
+ card('<span class="tag coral">HOUSEMATE DRAMA</span><h2>😬 '+leaver.name+' is moving out!</h2><div class="mates"><figure>'+avatarSVG(leaver.av)+'<figcaption>'+leaver.name+' 📦</figcaption></figure></div><p class="story">'+leaver.name+' got a job in Karratha. The total rent and utilities for the house is <b>'+m(f.total)+'</b> per month.</p>',"event");
+ await ask({text:L()===1?"If it's split <b>2 ways</b>, how much is your share? ("+m(f.total)+" ÷ 2)":L()===2?"If it's split <b>2 ways</b>, how much is your share per month?":"Split <b>2 ways</b> instead of 3, how much <b>more</b> per month is your share?",pre:"$",
+  ans:L()===3?f.total/2-f.share:f.total/2,hint:L()===3?"Total ÷ 2, then subtract your old share (total ÷ 3).":"Divide the total by 2.",explain:m(f.total)+" ÷ 2 = "+m(f.total/2)+(L()===3?"; − "+m(f.share)+" = "+m(f.total/2-f.share):"")});
+ story("What will "+you()+" do?");
+ const c=await choose([{value:"new",html:'<div class="emoji">📣</div><b>Find a new housemate</b><small>Pay $50 for an online ad. Costs stay split 3 ways.</small>'},{value:"two",html:'<div class="emoji">✌️</div><b>Just two housemates</b><small>More space, but costs split 2 ways.</small>'}]);
+ S.choices.housemate=c;if(c==="new"){changeBal(-50,"Housemate ad");leaver.name=pick(CPU_NAMES.filter(x=>x!==leaver.name&&!S.names.includes(x)));leaver.av=randomAvatar();story("📣 "+leaver.name+" moves in! You paid $50 for the ad.")}
+ else{S.house=2;S.mates.pop();story("✌️ More room, but rent, utilities and groceries now cost more each month.")}
+ save();await wait("Keep walking ➜")}
+
+/* ===================== CHORES (1 or 2 at each stop; skipping costs money) ===================== */
+const CHORES=[
+ ["bins","🗑️","Take out the bins","It's bin night and the bins are overflowing.","The bins overflow and the house pays for an extra council pickup.",[60,120]],
+ ["washing","🧺","Do your washing","Your washing basket is piled up.","Nothing clean to wear, so you buy new clothes.",[50,100]],
+ ["bathroom","🛁","Clean the bathroom","It's your turn on the cleaning roster.","Your housemates book a cleaner and you pay your share.",[40,80]],
+ ["dishes","🍽️","Wash the dishes","The sink is full of dirty dishes.","No clean plates, so you order takeaway instead.",[30,60]],
+ ["lawn","🌿","Mow the lawn","The grass is getting really long.","The landlord sends a gardener and charges you.",[80,150],["The neighbour pays you to mow their lawn too!",[30,50]]],
+ ["vacuum","🧹","Vacuum the house","There's a rental inspection next week.","The agent finds a messy house and charges a cleaning fee.",[100,200]],
+ ["fridge","🧊","Clean out the fridge","Something smells funny in the fridge…","Food goes off and you have to buy it all again.",[40,90]],
+ ["cook","🍳","Cook dinner","It's your night to cook for the house.","You order takeaway for everyone instead.",[50,90]],
+ ["garden","🪴","Water the garden","It's 38°C in Perth this week.","The plants die and you have to replace them.",[30,60]],
+ ["recycling","♻️","Sort the recycling","The recycling bin is a mess of cans and bottles.","Wrong items in the bin, so the council gives you a fine.",[50,110],["You cash in the cans at Containers for Change!",[10,20]]],
+ ["windows","🪟","Clean the windows","The agent wants the windows clean before inspection.","The agent takes money out of your bond.",[60,120]],
+ ["groceries","📝","Write the shopping list","You're doing the weekly shop today.","You shop hungry with no list and overspend.",[40,80]]];
+async function choreStop(i){const pool=CHORES.filter(c=>!(S.choresUsed||[]).includes(c[0]));if(!pool.length)return;
+ const k=Math.min(pool.length,Math.random()<.5?1:2),list=[];while(list.length<k){const c=pool.splice(Math.floor(Math.random()*pool.length),1)[0];list.push(c)}
+ S.choresUsed=(S.choresUsed||[]).concat(list.map(c=>c[0]));S.chores=S.chores||[];save();
+ clear();showTop();showMap("Back at home: chore time 🧹");
+ for(const c of list){const [id,e,title,scene,skipTxt,cost,reward]=c;
+  const cc=card('<span class="tag teal">CHORE</span><h2>'+e+' '+title+'</h2><p class="story">'+scene+' Will '+you()+' do it?</p><div class="chore"><button class="btn teal" data-v="1">✅ Do it</button><button class="btn white" data-v="0">🙈 Skip it</button></div><div class="cres"></div>',"event");
+  cc.scrollIntoView({behavior:"smooth",block:"center"});
+  const did=await new Promise(r=>cc.querySelectorAll(".chore button").forEach(b=>b.onclick=()=>{cc.querySelectorAll(".chore button").forEach(x=>{x.disabled=true;if(x!==b)x.style.opacity=.4});r(b.dataset.v==="1")}));
+  let amt=0,msg;
+  if(did){if(reward&&Math.random()<.6){amt=rr(reward[1][0],reward[1][1],5);changeBal(amt,"Chore bonus: "+title.toLowerCase());msg='<div class="fb good">✅ Done! '+reward[0]+' 💰 <b>+'+m(amt)+'</b></div>'}
+   else msg='<div class="fb good">✅ Done! Your housemates are happy and it cost you nothing.</div>'}
+  else{amt=rr(cost[0],cost[1],10);changeBal(-amt,"Skipped chore: "+title.toLowerCase());msg='<div class="fb bad">🙈 '+skipTxt+' 💸 <b>'+m(amt)+'</b></div>'}
+  S.chores.push([title,did,did?0:amt]);cc.querySelector(".cres").innerHTML=msg;save();await sleepG(window.__fastReveal?20:500)}
+ await wait("Keep walking ➜")}
+
+/* ===================== FINAL ANSWER ===================== */
+async function finalAnswer(){clear();HIDEBAL=true;showTop();showMap("Home sweet home 🏡");
+ card('<span class="tag teal">FINAL ANSWER</span><h2>Your savings log 🫙</h2><p class="story">Here is every amount that went in or out of your savings this year. Have a look through it, then reveal your totals.</p><table class="tbl"><tr><th>What</th><th class="r">In (+)</th><th class="r">Out (−)</th></tr>'+S.log.map(([w,v])=>'<tr><td>'+esc(w)+'</td><td class="r plus">'+(v>=0?m(v):"")+'</td><td class="r minus">'+(v<0?m(-v):"")+'</td></tr>').join("")+'</table>');
+ const ans=r2(S.log.reduce((a,b)=>a+b[1],0));
+ const tin=r2(S.log.filter(x=>x[1]>=0).reduce((a,b)=>a+b[1],0)),tout=r2(-S.log.filter(x=>x[1]<0).reduce((a,b)=>a+b[1],0));
+ const tc=card('<h3>Your totals</h3><div class="totals" id="tots"></div>');const tots=tc.querySelector("#tots");
+ const tap=l=>new Promise(r=>nextBtn(l,()=>{const x=tc.querySelector("button");if(x)x.remove();r()},tc));
+ const add=(cls,label,v)=>{const d=document.createElement("div");d.className=cls+" fadein";d.innerHTML='<span>'+label+'</span><b>'+m(v)+'</b>';tots.appendChild(d);d.scrollIntoView({behavior:"smooth",block:"center"})};
+ await tap("Show total in ➜");add("tin","Total in (+)",tin);
+ await tap("Show total out ➜");add("tout","Total out (−)",tout);
+ await sleepG(window.__fastReveal?20:400);
+ const res=await ask({text:"Work out your <b>final savings</b>: <b>total in − total out</b>. You get 4 tries and there is no fine on this one, but your mark drops with each try.",pre:"$",ans,final:true,hint:m(tin)+" − "+m(tout)+". If the out total is bigger, your answer is negative.",explain:m(tin)+" − "+m(tout)+" = "+m(ans)});
+ S.finalAns={score:res.score,typed:res.v,tries:res.tries};S.balance=ans;HIDEBAL=false;showTop(true);save();
+ add("tfin","🫙 Final savings",ans);
+ await wait("See how your year turned out ➜");ending()}
+
+/* ===================== ENDING ===================== */
+async function ending(){S.done=true;S.finalBalance=S.balance;S.stage=6;ATT.status="finished";ATT.t1=Date.now();stopGameClock();
+ const b=S.balance;const BANDS=[[20000,"Savings superstar","🏆","You smashed it! You saved "+m(b)+" in your first year out."],[12000,"Doing really well","🌟","Great job! You have "+m(b)+" in savings and plenty to spare."],[6000,"Living comfortably","😊","Nice work! You have "+m(b)+" in savings and can still enjoy life."],[2000,"Getting by","🙂","You have "+m(b)+" in savings. You're OK, but there isn't much room for surprises."],[0,"Just scraping by","😅","You made it through the year, but only just. You have "+m(b)+" left."],[-5000,"In debt","📉","Uh oh! You owe "+m(-b)+". Time to cut back and pay it off."],[-Infinity,"Bankrupt","🚨","You're "+m(-b)+" in debt. Time to pack up and move back home!"]];
+ const band=BANDS.find(x=>b>=x[0]);S.ending=band[1];save();clear();showTop();showMap("Your first year out is done!");
+ const e=[band[2],band[3]];
+ const ch=S.chores||[],chDone=ch.filter(x=>x[1]).length,chCost=r2(ch.filter(x=>!x[1]).reduce((a,x)=>a+x[2],0));
+ card('<div class="end"><div class="emoji">'+e[0]+'</div><h1>'+S.ending+'</h1><p class="story">'+e[1]+'</p>'+(ch.length?'<p class="story">🧹 Chores done: <b>'+chDone+' of '+ch.length+'</b>'+(chCost?'. Skipping chores cost you <b>'+m(chCost)+'</b>.':'. Great housemate!')+'</p>':'')+'<div class="mates" style="justify-content:center">'+S.avs.map(a=>'<figure>'+avatarSVG(a)+'</figure>').join("")+'</div></div>');
+ resultsCard();updSend();playAgainBtn()}
+
+/* ===================== TEACHER: LIVE RESULTS WINDOW ===================== */
+const T_CUR="ss-t-cur",T_ROOM=r=>"ss-t-room-"+r;
+let TR=null,tPeer=null,tTaken=0,tRetry=0,tTimer=null;
+const COLS_T=[{k:"name",label:"Name",type:"text"},{k:"play",label:"Solo/Pairs",type:"text"}]
+ .concat(STAGES.map((s,i)=>({k:"s"+i,label:s.name,type:"pct",get:r=>r.stages&&r.stages[i]})))
+ .concat([{k:"final",label:"Final answer",type:"final"},{k:"overall",label:"Overall",type:"pct",get:r=>r.overall},{k:"savings",label:"Final savings",type:"money"},{k:"ending",label:"Ending",type:"ending"},{k:"status",label:"Status",type:"status"},{k:"time",label:"Time submitted",type:"time"}]);
+const ENDINGS=["Bankrupt","In debt","Just scraping by","Getting by","Living comfortably","Doing really well","Savings superstar"];
+const STATUS_ORDER={progress:0,restarted:1,ended:2,finished:3};
+const STATUS_TXT={progress:"in progress",restarted:"Restarted",ended:"Ended early",finished:"✓ finished"};
+function tSave(){if(TR)lsSet(T_ROOM(TR.room),TR)}
+function band(p){const r=Math.round(p*100);return r>=76?"g":r>=50?"o":"r"}
+function rowDone(r){return r.status!=="progress"}
+function cellVal(c,r){if(c.k==="name")return r.names||"";if(c.k==="play")return r.play||"";
+ if(c.type==="pct"){const v=c.get(r);return typeof v==="number"?v:null}
+ if(c.k==="final")return r.final?r.final.score:null;if(c.k==="savings")return typeof r.savings==="number"?r.savings:null;
+ if(c.k==="ending")return r.ending?ENDINGS.indexOf(r.ending):null;if(c.k==="status")return STATUS_ORDER[r.status]||0;if(c.k==="time")return r.submitted||null;return null}
+function cellText(c,r){const v=cellVal(c,r);
+ if(c.type==="text")return v;if(c.k==="status")return STATUS_TXT[r.status]||"in progress";
+ if(v===null)return rowDone(r)?"not done":"";
+ if(c.type==="pct")return Math.round(v*100)+"%";if(c.k==="final")return r.final.label;if(c.k==="savings")return m(v);if(c.k==="ending")return r.ending;
+ if(c.k==="time"){const d=new Date(v);return d.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})}return String(v)}
+function cellBand(c,r){const v=cellVal(c,r);if(v===null)return "";if(c.type==="pct"||c.k==="final")return band(v);return ""}
+function sortedKeys(){const keys=TR.order.filter(k=>TR.rows[k]);const s=TR.sort;if(!s)return keys;const c=COLS_T.find(x=>x.k===s.col);if(!c)return keys;
+ const idx={};keys.forEach((k,i)=>idx[k]=i);
+ return keys.slice().sort((a,b)=>{const ra=TR.rows[a].row,rb=TR.rows[b].row;let va=cellVal(c,ra),vb=cellVal(c,rb);
+  if(c.type==="text"){va=String(va||"").toLowerCase();vb=String(vb||"").toLowerCase();const ea=!va,eb=!vb;if(ea!==eb)return ea?1:-1;const x=va.localeCompare(vb);return x?x*s.dir:idx[a]-idx[b]}
+  const ea=va===null,eb=vb===null;if(ea||eb){if(ea&&eb)return idx[a]-idx[b];return ea?1:-1}
+  return va!==vb?(va<vb?-1:1)*s.dir:idx[a]-idx[b]})}
+function tCounts(){const who=new Set(),fin=new Set();Object.values(TR.rows).forEach(({row:r})=>{const id=r.dev+"|"+String(r.names).toLowerCase();who.add(id);if(r.status==="finished"||r.status==="ended")fin.add(id)});return [who.size,fin.size]}
+function tRender(){if(!TR)return;const [j,f]=tCounts();$("#tcount").textContent=j+" joined · "+f+" finished";
+ const head='<tr>'+COLS_T.map((c,i)=>{const s=TR.sort&&TR.sort.col===c.k?TR.sort.dir:0;return '<th'+(i===0?' class="namecol"':'')+' aria-sort="'+(s===1?"ascending":s===-1?"descending":"none")+'"><button class="sortbtn" data-k="'+c.k+'">'+c.label+' <span class="arr'+(s?"":" faint")+'" aria-hidden="true">'+(s===1?"▲":s===-1?"▼":"↕")+'</span></button></th>'}).join("")+'</tr>';
+ const keys=sortedKeys();
+ const body=keys.length?keys.map(k=>{const r=TR.rows[k].row;return '<tr>'+COLS_T.map((c,i)=>{const t=cellText(c,r),b=cellBand(c,r);return '<td class="'+(i===0?"namecol ":"")+(b?"b"+b:"")+(t==="not done"?" nd":"")+(c.k==="status"?" stat":"")+'">'+esc(t)+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+COLS_T.length+'" class="empty">No students yet. They appear here as soon as they start.</td></tr>';
+ $("#ttable").innerHTML='<thead>'+head+'</thead><tbody>'+body+'</tbody>';
+ $("#ttable").querySelectorAll(".sortbtn").forEach(b=>b.onclick=()=>{const k=b.dataset.k;TR.sort=TR.sort&&TR.sort.col===k?{col:k,dir:-TR.sort.dir}:{col:k,dir:1};tSave();tRender()})}
+function tConn(state){const el=$("#tconn");el.className="conn "+state;el.textContent=state==="live"?"● Live: students can join":state==="wait"?"● Connecting…":"● Not connected. Trying again…"}
+function tStore(row,t){if(!row||typeof row!=="object"||!row.key)return;const k=String(row.key).slice(0,40);
+ const clean={key:k,dev:String(row.dev||"").slice(0,20),names:String(row.names||"").slice(0,45),cls:String(row.cls||"").slice(0,12),play:row.play==="Pairs"?"Pairs":"Solo",
+  stages:Array.isArray(row.stages)?row.stages.slice(0,6).map(v=>typeof v==="number"&&isFinite(v)?Math.max(0,Math.min(1,v)):null):[null,null,null,null,null,null],
+  final:row.final&&typeof row.final.score==="number"?{label:String(row.final.label||"").slice(0,30),score:Math.max(0,Math.min(1,row.final.score))}:null,
+  overall:typeof row.overall==="number"&&isFinite(row.overall)?Math.max(0,Math.min(1,row.overall)):null,
+  savings:typeof row.savings==="number"&&isFinite(row.savings)?row.savings:null,ending:ENDINGS.includes(row.ending)?row.ending:null,
+  status:STATUS_ORDER.hasOwnProperty(row.status)?row.status:"progress",joined:Number(row.joined)||Date.now(),submitted:Number(row.submitted)||null};
+ const old=TR.rows[k];if(old&&old.t>t)return;if(!old){if(TR.order.length>=600)return;TR.order.push(k)}
+ TR.rows[k]={row:clean,t};tSave();tRender()}
+function tLink(){return location.href.split("?")[0].split("#")[0]+"?room="+TR.room+"&class="+encodeURIComponent(TR.cls)}
+function tListen(){clearTimeout(tTimer);try{if(tPeer)tPeer.destroy()}catch(e){}tPeer=null;tConn("wait");
+ if(typeof Peer==="undefined"){loadPeerLib();$("#tlib").classList.remove("hide");tTimer=setTimeout(tListen,Math.min(30000,3000*Math.pow(2,tRetry++)));return}
+ $("#tlib").classList.add("hide");
+ const room=TR.room;let p;try{p=new Peer(TASK+"-"+room)}catch(e){tTimer=setTimeout(tListen,3000);return}tPeer=p;
+ p.on("open",()=>{if(p!==tPeer)return;tTaken=0;tRetry=0;tConn("live");$("#ttaken").classList.add("hide")});
+ p.on("connection",c=>{c.on("data",d=>{if(d&&d.type==="upd"&&TR&&TR.room===room){tStore(d.row,Number(d.t)||Date.now());try{c.send({type:"ack",key:d.row.key,t:d.t})}catch(e){}}})});
+ p.on("disconnected",()=>{if(p!==tPeer)return;tConn("off");tTimer=setTimeout(()=>{try{p.reconnect()}catch(e){tListen()}},Math.min(30000,2000*Math.pow(2,tRetry++)))});
+ p.on("error",e=>{if(p!==tPeer)return;const ty=e&&e.type;
+  if(ty==="unavailable-id"){tTaken++;if(tTaken>=4){tConn("off");$("#ttaken").classList.remove("hide");return}tTimer=setTimeout(tListen,4000);return}
+  if(ty==="peer-unavailable")return;tConn("off");tTimer=setTimeout(tListen,Math.min(30000,2000*Math.pow(2,tRetry++)))})}
+function tShowLive(){$("#tprinthead").textContent=TASKNAME+" · Class "+TR.cls+" · "+new Date().toLocaleDateString("en-AU");$("#tsetup").classList.add("hide");$("#tlive").classList.remove("hide");$("#tcls").textContent=TR.cls;$("#tlinkbox").value=tLink();$("#texp").classList.add("hide");tRender();tListen()}
+function tStart(){const cls=$("#tclass").value.trim().replace(/[<>"&]/g,"").slice(0,12);if(!cls){$("#tclass").classList.add("pulse");$("#tclass").focus();return}
+ TR={room:uid(6),cls,start:Date.now(),rows:{},order:[],sort:null};lsSet(T_CUR,TR.room);tSave();tShowLive()}
+function tNewRoom(){const old=TR.room;lsDel(T_ROOM(old));TR.room=uid(6);lsSet(T_CUR,TR.room);tSave();$("#tlinkbox").value=tLink();$("#ttaken").classList.add("hide");tTaken=0;tListen()}
+function tClearAll(note){clearTimeout(tTimer);try{if(tPeer)tPeer.destroy()}catch(e){}tPeer=null;
+ try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf("ss-t-")===0)localStorage.removeItem(k)}}catch(e){}
+ TR=null;$("#tlive").classList.add("hide");$("#tsetup").classList.remove("hide");$("#tclass").value="";$("#tconfirm").classList.add("hide");$("#texp").classList.toggle("hide",!note)}
+function tExpired(){return TR&&Date.now()-TR.start>=DAY}
+function tCSV(){const q=v=>{v=String(v==null?"":v);if(/^[=+\-@]/.test(v)&&!/^-?[\d$.,]+$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const head=["Name","Class"].concat(COLS_T.slice(1).map(c=>c.label));
+ const lines=[head.map(q).join(",")].concat(sortedKeys().map(k=>{const r=TR.rows[k].row;return [r.names,r.cls||TR.cls].concat(COLS_T.slice(1).map(c=>{if(c.k==="status")return (STATUS_TXT[r.status]||"").replace("✓ ","");return cellText(c,r)})).map(q).join(",")}));
+ const d=new Date(),dd=String(d.getDate()).padStart(2,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+d.getFullYear();
+ const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=TASKNAME+" - "+TR.cls+" - "+dd+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function teacherInit(){document.body.classList.add("teacher");$("#teacher").classList.remove("hide");
+ let note=false;const cur=lsGet(T_CUR);if(cur){TR=lsGet(T_ROOM(cur));if(!TR||!TR.start){TR=null;lsDel(T_CUR)}else if(tExpired()){tClearAll(true);note=true}}
+ try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf("ss-t-room-")===0){const v=lsGet(k);if(!v||!v.start||Date.now()-v.start>=DAY||!TR||v.room!==TR.room){localStorage.removeItem(k);if(v&&v.start&&Date.now()-v.start>=DAY)note=true}}}}catch(e){}
+ $("#texp").classList.toggle("hide",!note);
+ $("#tgo").onclick=tStart;$("#tclass").oninput=()=>$("#tclass").classList.remove("pulse");$("#tclass").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();tStart()}};
+ $("#tcopy").onclick=async()=>{const v=$("#tlinkbox").value;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch(e){try{$("#tlinkbox").select();ok=document.execCommand("copy")}catch(e2){}}$("#tcopy").textContent=ok?"Copied ✓":"Copy";setTimeout(()=>$("#tcopy").textContent="Copy",2000)};
+ $("#tnewroom").onclick=tNewRoom;$("#tdl").onclick=tCSV;$("#tprint").onclick=()=>window.print();
+ $("#tclear").onclick=()=>{$("#tconfirm").classList.remove("hide");$("#tno").focus()};$("#tno").onclick=()=>$("#tconfirm").classList.add("hide");$("#tyes").onclick=()=>tClearAll(false);
+ setInterval(()=>{if(tExpired())tClearAll(true)},60000);
+ if(TR)tShowLive();else $("#tclass").focus()}
+
+/* ===================== CALCULATOR ===================== */
+(function(){const keys=["7","8","9","÷","4","5","6","×","1","2","3","−","0",".","⌫","+","C","(",")","="];let expr="";const d=$("#cdisp");
+ const box=$("#ckeys");keys.forEach(k=>{const b=document.createElement("button");b.textContent=k;b.type="button";if("÷×−+()".includes(k))b.className="op";if(k==="=")b.className="eq";b.onclick=()=>press(k);box.appendChild(b)});
+ function press(k){if(k==="C")expr="";else if(k==="⌫")expr=expr.slice(0,-1);else if(k==="="){try{const js=expr.replace(/÷/g,"/").replace(/×/g,"*").replace(/−/g,"-");if(!/^[0-9+\-*/(). ]+$/.test(js))throw 0;const v=Function('"use strict";return ('+js+')')();expr=String(Math.round(v*100)/100)}catch(e){expr="Error"}}else{if(expr==="Error")expr="";expr+=k}d.textContent=expr||"0"}
+ window.calcPress=press;
+ $("#calcbtn").onclick=()=>$("#calc").classList.toggle("open");
+ document.addEventListener("keydown",e=>{if(!$("#calc").classList.contains("open")||document.activeElement.tagName==="INPUT")return;const map={"/":"÷","*":"×","-":"−","Enter":"=","Backspace":"⌫","Escape":"C"};const k=map[e.key]||e.key;if(keys.includes(k)){e.preventDefault();press(k)}})})();
+
+window.addEventListener("beforeunload",e=>{if(IS_STUDENT&&S&&!S.done&&S.stage>=0){e.preventDefault();e.returnValue=""}});
+$("#endbtn").onclick=askEnd;
+if(IS_STUDENT){pruneOutbox();checkRestarted();updSend();connect();startScreen()}else teacherInit();
+</script>
+</body>
+</html>
