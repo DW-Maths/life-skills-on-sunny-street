@@ -576,8 +576,10 @@ function ask(q){return new Promise(resolve=>{
   if(ok)html='<div class="fb good">✅ Correct'+(tries>1?" on try "+tries:"")+'! '+(q.explain?'<span class="muted">'+q.explain+'</span>':"")+(fine?'<br>💸 '+You()+' pay a <b>$'+fine+'</b> fine for needing '+tries+' tries.':"")+'</div>';
   else html='<div class="fb bad">❌ The answer is <b>'+(q.pre||"")+n(q.ans)+'</b>. '+(q.explain||"")+'<br>💸 No correct answer in 4 tries, so '+you()+' pay the maximum fine of <b>'+m(MAXFINE)+'</b>.</div>';
   if(fine)changeBal(-fine,ok?"Fine: correct on try "+tries:"Fine: no correct answer");
-  fbx.innerHTML=html;adapt(tries===1&&ok&&!usedHow,ok);save();
-  nextBtn("Next",()=>resolve(ok),c)}
+  fbx.innerHTML=html;adapt(tries===1&&ok&&!usedHow,ok);
+  let sur=false;if(S.stage>=0&&S.stage<6&&S.atBuilding&&!(tries===1&&ok)){S.miss=S.miss||[0,0,0,0,0,0];S.surp=S.surp||[0,0,0,0,0,0];S.miss[S.stage]++;if(S.miss[S.stage]>=3&&!S.surp[S.stage]){S.surp[S.stage]=1;sur=true}}
+  save();const g=GEN;
+  nextBtn("Next",async()=>{if(sur){await surpriseChore();if(g!==GEN)return}resolve(ok)},c)}
 })}
 function adapt(firstTry,ok){if(S.stage<0)return;
  if(firstTry){S.streak++;if(S.streak>=2&&S.level<3){S.level++;S.streak=0;toast("⬆️ Level up! Now at Level "+S.level)}}
@@ -1026,13 +1028,23 @@ const CHORES=[
  ["garden","🪴","Water the garden","It's 38°C in Perth this week.","The plants die and you have to replace them.",[30,60]],
  ["recycling","♻️","Sort the recycling","The recycling bin is a mess of cans and bottles.","Wrong items in the bin, so the council gives you a fine.",[50,110],["You cash in the cans at Containers for Change!",[10,20]]],
  ["windows","🪟","Clean the windows","The agent wants the windows clean before inspection.","The agent takes money out of your bond.",[60,120]],
- ["groceries","📝","Write the shopping list","You're doing the weekly shop today.","You shop hungry with no list and overspend.",[40,80]]];
+ ["groceries","📝","Write the shopping list","You're doing the weekly shop today.","You shop hungry with no list and overspend.",[40,80]],
+ ["iron","👔","Iron your work shirt","Your work shirt is a crumpled mess and your shift starts soon.","Your boss sends you home to change and you lose an hour's pay.",[30,60]],
+ ["cat","🐈","Feed the neighbour's cat","The neighbours are away and asked you to feed their cat.","The cat gets into your bin, and you pay to clean up the mess.",[30,60],["The neighbours thank you with some cash!",[20,40]]],
+ ["tap","🚰","Fix the dripping tap","The kitchen tap has been dripping all week.","The water bill jumps and you pay the extra.",[40,90]],
+ ["bbq","🍖","Clean the BBQ","Everyone's coming over for a BBQ this weekend.","The greasy BBQ catches fire and you replace the hotplate.",[60,120]],
+ ["sheets","🛏️","Change the bed sheets","Your sheets haven't been washed in weeks.","You get itchy bites and buy a new set of sheets.",[40,80]],
+ ["bills","🧾","Pay the bills on time","The phone bill is due tomorrow.","You pay it late and get charged a late fee.",[30,60]],
+ ["gutters","🍂","Clean the gutters","The gutters are full of leaves and rain is coming.","Water leaks inside and you pay your share of the repair.",[90,180]],
+ ["trailer","🚚","Return the borrowed trailer","You borrowed a trailer for moving day and it's still in the driveway.","The hire company charges extra days.",[50,100]]];
 async function choreStop(i){const pool=CHORES.filter(c=>!(S.choresUsed||[]).includes(c[0]));if(!pool.length)return;
  const k=Math.min(pool.length,Math.random()<.5?1:2),list=[];while(list.length<k){const c=pool.splice(Math.floor(Math.random()*pool.length),1)[0];list.push(c)}
  S.choresUsed=(S.choresUsed||[]).concat(list.map(c=>c[0]));S.chores=S.chores||[];save();
  clear();showTop();showMap("Back at home: chore time 🧹");
- for(const c of list){const [id,e,title,scene,skipTxt,cost,reward]=c;
-  const cc=card('<span class="tag teal">CHORE</span><h2>'+e+' '+title+'</h2><p class="story">'+scene+' Will '+you()+' do it?</p><div class="chore"><button class="btn teal" data-v="1">✅ Do it</button><button class="btn white" data-v="0">🙈 Skip it</button></div><div class="cres"></div>',"event");
+ for(const c of list)await choreCard(c);
+ await wait("Keep walking ➜")}
+async function choreCard(c,surprise){const [id,e,title,scene,skipTxt,cost,reward]=c;
+  const cc=card('<span class="tag teal">'+(surprise?"SURPRISE CHORE":"CHORE")+'</span><h2>'+e+' '+title+'</h2><p class="story">'+scene+' Will '+you()+' do it?</p><div class="chore"><button class="btn teal" data-v="1">✅ Do it</button><button class="btn white" data-v="0">🙈 Skip it</button></div><div class="cres"></div>',"event");
   cc.scrollIntoView({behavior:"smooth",block:"center"});
   const did=await new Promise(r=>cc.querySelectorAll(".chore button").forEach(b=>b.onclick=()=>{cc.querySelectorAll(".chore button").forEach(x=>{x.disabled=true;if(x!==b)x.style.opacity=.4});r(b.dataset.v==="1")}));
   let amt=0,msg;
@@ -1040,7 +1052,10 @@ async function choreStop(i){const pool=CHORES.filter(c=>!(S.choresUsed||[]).incl
    else msg='<div class="fb good">✅ Done! Your housemates are happy and it cost you nothing.</div>'}
   else{amt=rr(cost[0],cost[1],10);changeBal(-amt,"Skipped chore: "+title.toLowerCase());msg='<div class="fb bad">🙈 '+skipTxt+' 💸 <b>'+m(amt)+'</b></div>'}
   S.chores.push([title,did,did?0:amt]);cc.querySelector(".cres").innerHTML=msg;save();await sleepG(window.__fastReveal?20:500)}
- await wait("Keep walking ➜")}
+// a surprise chore pops up mid-stage after 3 questions in the same stage that weren't right first try (once per stage)
+async function surpriseChore(){const pool=CHORES.filter(c=>!(S.choresUsed||[]).includes(c[0]));if(!pool.length)return;
+ const c=pool[Math.floor(Math.random()*pool.length)];S.choresUsed=(S.choresUsed||[]).concat([c[0]]);S.chores=S.chores||[];save();
+ story("📢 Meanwhile, back at home…");await choreCard(c,true)}
 
 /* ===================== FINAL ANSWER ===================== */
 async function finalAnswer(){clear();HIDEBAL=true;showTop();showMap("Home sweet home 🏡");
