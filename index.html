@@ -221,7 +221,7 @@ body.teacher{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--
  <div class="card" id="tsetup"><p class="title">Moving Out</p><h2 style="margin-top:.2em">Sunny Street ☀️: live results</h2>
   <p class="story">Type in your class and click Start. You'll get a student link to share, and this tab becomes your live results window.</p>
   <label for="tclass">Class</label><br><div class="row" style="align-items:center"><input type="text" id="tclass" placeholder="Year.Class (e.g. 10.6)" autocomplete="off" maxlength="12"><button class="btn" id="tgo">Start</button></div>
-  <p class="tnote thint">Results stay on this laptop until you press <b>Clear</b>, or for 30 days after you start the class. Results pass through Firebase and are deleted as soon as they arrive.</p>
+  <p class="tnote thint">Results stay on this laptop until you press <b>Clear</b>, or for 14 days after you start the class. Results pass through Firebase and are deleted as soon as they arrive.</p>
   <div id="tsaved" class="hide"><h3 style="margin:1em 0 .3em">Your saved classes</h3><p class="tnote" style="margin:0 0 6px">Click a class to reopen its results and the same student link.</p><div id="tclasslist" class="tclasslist"></div></div>
  </div>
  <div id="tlive" class="hide">
@@ -1069,7 +1069,7 @@ async function ending(){S.done=true;S.finalBalance=S.balance;S.stage=6;ATT.statu
 
 /* ===================== TEACHER: LIVE RESULTS WINDOW ===================== */
 const T_CUR="ss-t-cur",T_ROOM=r=>"ss-t-room-"+r,T_AUTH="ss-t-auth",T_DEL="ss-t-del";
-const KEEPDAYS=30,KEEPMS=KEEPDAYS*24*3600*1000;
+const KEEPDAYS=14,KEEPMS=KEEPDAYS*24*3600*1000;
 let TR=null,tES=null,tTok=null,tTokExp=0,tRetry=0,tTimer=null;
 const COLS_T=[{k:"name",label:"Name",type:"text"},{k:"play",label:"Solo/Pairs",type:"text"}]
  .concat(STAGES.map((s,i)=>({k:"s"+i,label:s.name,type:"pct",get:r=>r.stages&&r.stages[i]})))
@@ -1149,7 +1149,7 @@ function tFbDel(room){if(!room)return;const L=lsGet(T_DEL)||[];if(L.indexOf(room
 async function tFbDelRun(){const L=lsGet(T_DEL)||[];if(!L.length)return;let tok;try{tok=await tAuth()}catch(e){return}
  const drop=room=>{const M=(lsGet(T_DEL)||[]).filter(x=>x!==room);if(M.length)lsSet(T_DEL,M);else lsDel(T_DEL)};
  for(const room of L.slice()){try{await fbReq("DELETE",room,undefined,tok);drop(room)}catch(e){if(e.status===401||e.status===403)drop(room)}}}
-// classes are removed 30 days after they were started
+// classes are removed 14 days after they were started
 function tExpireOld(){let gone=false;tAllRooms().forEach(r=>{if(r.start&&Date.now()-r.start>=KEEPMS){if(TR&&TR.room===r.room){tStop();TR=null;lsDel(T_CUR);gone=true}lsDel(T_ROOM(r.room));tFbDel(r.room)}});return gone}
 function tShowLive(){$("#tprinthead").textContent=TASKNAME+" · Class "+TR.cls+" · "+new Date().toLocaleDateString("en-AU");$("#tsetup").classList.add("hide");$("#tlive").classList.remove("hide");$("#tcls").textContent=TR.cls;$("#tlinkbox").value=tLink();$("#tclrcls").textContent=TR.cls;$("#tconfirm").classList.add("hide");tRender();tListen()}
 function tNorm(c){return String(c||"").trim().toLowerCase().replace(/\s+/g,"")}
