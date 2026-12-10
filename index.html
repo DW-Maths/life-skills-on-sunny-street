@@ -182,6 +182,13 @@ body.teacher{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--
 #ttable td.bg{background:#b7e1cd}#ttable td.bo{background:#fcd9a8}#ttable td.br{background:#f4c7c3}
 #ttable td.nd{color:var(--muted);font-style:italic}
 #ttable td.empty{white-space:normal;color:var(--muted);text-align:center;padding:18px}
+.tback{margin:0 0 10px;padding:7px 14px}
+.tclasslist{display:grid;gap:8px}
+.tclassbtn{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;width:100%;text-align:left;background:var(--paper,#fff);border:2px solid var(--ink);border-radius:12px;padding:10px 14px;font:inherit;color:inherit;cursor:pointer}
+.tclassbtn:hover{background:var(--good,#e8f6ee)}
+.tclassbtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tclassbtn b{font-size:1.15rem}
+.tclassbtn span{color:var(--muted);font-weight:700}
 .tconfirm{background:var(--bad);border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:700}
 @media (max-width:640px){#tlive .tbtns .btn{padding:9px 14px}#ttable{font-size:.82rem}}
 @media print{@page{size:A4 landscape;margin:8mm}
@@ -215,11 +222,11 @@ body.teacher{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--
  <div class="card" id="tsetup"><p class="title">Moving Out</p><h2 style="margin-top:.2em">Sunny Street ☀️: live results</h2>
   <p class="story">Type in your class and click Start. You'll get a student link to share, and this tab becomes your live results window.</p>
   <label for="tclass">Class</label><br><div class="row" style="align-items:center"><input type="text" id="tclass" placeholder="Year.Class (e.g. 10.6)" autocomplete="off" maxlength="12"><button class="btn" id="tgo">Start</button></div>
-  <p class="tnote thint">Results are kept only while this task is running and are removed when you press <b>Clear</b>, or automatically after 24 hours.<br>Nothing is stored online.</p>
-  <p class="tnote hide" id="texp">The last class's results were removed automatically after 24 hours.</p>
+  <p class="tnote thint">Results stay on this laptop until you press <b>Clear</b>. Nothing is stored online.</p>
+  <div id="tsaved" class="hide"><h3 style="margin:1em 0 .3em">Your saved classes</h3><p class="tnote" style="margin:0 0 6px">Click a class to reopen its results and the same student link.</p><div id="tclasslist" class="tclasslist"></div></div>
  </div>
  <div id="tlive" class="hide">
-  <div class="card noprint"><h2 style="margin:0 0 .3em">Share this link with <span id="tcls"></span></h2>
+  <div class="card noprint"><button class="btn white tback" id="tback">← All classes</button><h2 style="margin:0 0 .3em">Share this link with <span id="tcls"></span></h2>
    <p class="story" style="margin-top:0">Display this link or paste it into Teams, Connect or OneNote. Keep this tab open during the lesson.</p>
    <div class="linkrow"><input id="tlinkbox" readonly aria-label="Student link"><button class="btn teal" id="tcopy">Copy</button></div>
    <p class="tnote hide" id="ttaken">This room code is busy on another screen. <button class="btn white" id="tnewroom">Use a new room code</button> (this changes the student link)</p>
@@ -228,7 +235,7 @@ body.teacher{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--
   <div class="card"><p class="printhead" id="tprinthead"></p>
    <div class="tbar noprint"><div><span class="conn wait" id="tconn">● Connecting…</span> · <b id="tcount">0 joined · 0 finished</b><div class="tnote" style="margin:2px 0 0">Keep this tab open during the lesson. Click a column heading to sort.</div></div>
     <div class="tbtns"><button class="btn teal" id="tdl">Download results</button><button class="btn white" id="tprint">Print</button><button class="btn white" id="tclear">Clear</button></div></div>
-   <div class="tconfirm hide noprint" id="tconfirm">Clear all results for this class? Download them first if you need them. This can't be undone. <div class="row" style="margin-top:8px"><button class="btn" id="tyes">Yes, clear</button><button class="btn white" id="tno">Cancel</button></div></div>
+   <div class="tconfirm hide noprint" id="tconfirm">Clear all results for Class <span id="tclrcls"></span>? Your other classes are kept. Download them first if you need them. This can't be undone. <div class="row" style="margin-top:8px"><button class="btn" id="tyes">Yes, clear</button><button class="btn white" id="tno">Cancel</button></div></div>
    <div class="tscroll"><table id="ttable"></table></div>
   </div>
  </div>
@@ -428,7 +435,7 @@ const QS=new URLSearchParams(location.search);
 const ROOM=(QS.get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
 const LINKCLS=(QS.get("class")||"").replace(/[<>"&]/g,"").trim().slice(0,12);
 const IS_STUDENT=!!ROOM;
-const DAY=24*3600*1000;
+const KEEP=14*24*3600*1000;
 function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
@@ -440,7 +447,7 @@ const OBK="ss-out-"+ROOM,CURK="ss-cur-"+ROOM;
 let ATT=null,GAME_T0=0,GAME_T1=0,gameTick=null;
 let peer=null,conn=null,connOK=false,retry=0,everSent=false,retryTimer=null,lastHeard=0,connStart=0;
 function outbox(){const o=lsGet(OBK);return o&&typeof o==="object"?o:{}}
-function pruneOutbox(){const o=outbox();let ch=false;for(const k in o)if(!o[k]||!o[k].t||Date.now()-o[k].t>DAY){delete o[k];ch=true}if(ch)lsSet(OBK,o)}
+function pruneOutbox(){const o=outbox();let ch=false;for(const k in o)if(!o[k]||!o[k].t||Date.now()-o[k].t>KEEP){delete o[k];ch=true}if(ch)lsSet(OBK,o)}
 function queue(row){const o=outbox();o[row.key]={row,t:Date.now()};lsSet(OBK,o);everSent=true;updSend();flush()}
 function flush(){if(!conn||!connOK)return;const o=outbox();for(const k in o){try{conn.send({type:"upd",row:o[k].row,t:o[k].t})}catch(e){}}}
 function updSend(){const n=Object.keys(outbox()).length;const t=!everSent?"":n?"Waiting for your teacher's screen. Keep this page open…":"Sent to your teacher ✓";
@@ -468,7 +475,7 @@ function rowData(){const done=ATT.status!=="progress";
   status:ATT.status,joined:ATT.t0,submitted:done?(ATT.t1||Date.now()):null}}
 function save(){if(!IS_STUDENT||!ATT)return;const r=rowData();lsSet(CURK,{row:r,t:Date.now()});queue(r)}
 function newAttempt(names,cls,play){ATT={key:DEV+"-"+uid(6),names:names.slice(),cls,play,t0:Date.now(),status:"progress"}}
-function checkRestarted(){const c=lsGet(CURK);if(c&&c.row&&c.row.status==="progress"&&Date.now()-(c.t||0)<DAY){const r=c.row;r.status="restarted";r.submitted=null;queue(r)}lsDel(CURK)}
+function checkRestarted(){const c=lsGet(CURK);if(c&&c.row&&c.row.status==="progress"&&Date.now()-(c.t||0)<KEEP){const r=c.row;r.status="restarted";r.submitted=null;queue(r)}lsDel(CURK)}
 function fmtClock(ms){const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
 function startGameClock(){GAME_T0=Date.now();GAME_T1=0;clearInterval(gameTick);gameTick=setInterval(drawClock,1000);drawClock()}
 function stopGameClock(){if(!GAME_T1)GAME_T1=Date.now();clearInterval(gameTick);drawClock()}
@@ -1088,7 +1095,7 @@ function sortedKeys(){const keys=TR.order.filter(k=>TR.rows[k]);const s=TR.sort;
   if(c.type==="text"){va=String(va||"").toLowerCase();vb=String(vb||"").toLowerCase();const ea=!va,eb=!vb;if(ea!==eb)return ea?1:-1;const x=va.localeCompare(vb);return x?x*s.dir:idx[a]-idx[b]}
   const ea=va===null,eb=vb===null;if(ea||eb){if(ea&&eb)return idx[a]-idx[b];return ea?1:-1}
   return va!==vb?(va<vb?-1:1)*s.dir:idx[a]-idx[b]})}
-function tCounts(){const who=new Set(),fin=new Set();Object.values(TR.rows).forEach(({row:r})=>{const id=r.dev+"|"+String(r.names).toLowerCase();who.add(id);if(r.status==="finished"||r.status==="ended")fin.add(id)});return [who.size,fin.size]}
+function tCounts(tr){tr=tr||TR;const who=new Set(),fin=new Set();Object.values(tr.rows).forEach(({row:r})=>{const id=r.dev+"|"+String(r.names).toLowerCase();who.add(id);if(r.status==="finished"||r.status==="ended")fin.add(id)});return [who.size,fin.size]}
 function tRender(){if(!TR)return;const [j,f]=tCounts();$("#tcount").textContent=j+" joined · "+f+" finished";
  const head='<tr>'+COLS_T.map((c,i)=>{const s=TR.sort&&TR.sort.col===c.k?TR.sort.dir:0;return '<th'+(i===0?' class="namecol"':'')+' aria-sort="'+(s===1?"ascending":s===-1?"descending":"none")+'"><button class="sortbtn" data-k="'+c.k+'">'+c.label+' <span class="arr'+(s?"":" faint")+'" aria-hidden="true">'+(s===1?"▲":s===-1?"▼":"↕")+'</span></button></th>'}).join("")+'</tr>';
  const keys=sortedKeys();
@@ -1116,29 +1123,34 @@ function tListen(){clearTimeout(tTimer);try{if(tPeer)tPeer.destroy()}catch(e){}t
  p.on("error",e=>{if(p!==tPeer)return;const ty=e&&e.type;
   if(ty==="unavailable-id"){tTaken++;if(tTaken>=4){tConn("off");$("#ttaken").classList.remove("hide");return}tTimer=setTimeout(tListen,4000);return}
   if(ty==="peer-unavailable")return;tConn("off");tTimer=setTimeout(tListen,Math.min(30000,2000*Math.pow(2,tRetry++)))})}
-function tShowLive(){$("#tprinthead").textContent=TASKNAME+" · Class "+TR.cls+" · "+new Date().toLocaleDateString("en-AU");$("#tsetup").classList.add("hide");$("#tlive").classList.remove("hide");$("#tcls").textContent=TR.cls;$("#tlinkbox").value=tLink();$("#texp").classList.add("hide");tRender();tListen()}
+function tShowLive(){$("#tprinthead").textContent=TASKNAME+" · Class "+TR.cls+" · "+new Date().toLocaleDateString("en-AU");$("#tsetup").classList.add("hide");$("#tlive").classList.remove("hide");$("#tcls").textContent=TR.cls;$("#tlinkbox").value=tLink();$("#tclrcls").textContent=TR.cls;$("#tconfirm").classList.add("hide");tRender();tListen()}
+function tNorm(c){return String(c||"").trim().toLowerCase().replace(/\s+/g,"")}
+function tAllRooms(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("ss-t-room-")===0){const v=lsGet(k);if(v&&v.room&&v.cls&&v.rows&&Array.isArray(v.order)&&"ss-t-room-"+v.room===k)out.push(v)}}}catch(e){}return out.sort((a,b)=>(b.start||0)-(a.start||0))}
+function tStop(){clearTimeout(tTimer);try{if(tPeer)tPeer.destroy()}catch(e){}tPeer=null}
+function tOpen(room){const v=lsGet(T_ROOM(room));if(!v)return tListClasses();tStop();TR=v;lsSet(T_CUR,TR.room);tTaken=0;tRetry=0;tShowLive()}
+function tListClasses(){const rooms=tAllRooms();const box=$("#tclasslist");
+ box.innerHTML=rooms.map(r=>{const [j,f]=tCounts(r);const d=new Date(r.start||Date.now()).toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  return '<button class="tclassbtn" data-room="'+esc(r.room)+'"><b>Class '+esc(r.cls)+'</b><span>'+j+' student'+(j===1?"":"s")+' · '+f+' finished · started '+esc(d)+'</span></button>'}).join("");
+ box.querySelectorAll(".tclassbtn").forEach(b=>b.onclick=()=>tOpen(b.dataset.room));
+ $("#tsaved").classList.toggle("hide",!rooms.length)}
+function tBack(){tStop();TR=null;lsDel(T_CUR);$("#tlive").classList.add("hide");$("#tsetup").classList.remove("hide");$("#tclass").value="";tListClasses();$("#tclass").focus()}
 function tStart(){const cls=$("#tclass").value.trim().replace(/[<>"&]/g,"").slice(0,12);if(!cls){$("#tclass").classList.add("pulse");$("#tclass").focus();return}
- TR={room:uid(6),cls,start:Date.now(),rows:{},order:[],sort:null};lsSet(T_CUR,TR.room);tSave();tShowLive()}
+ const same=tAllRooms().find(r=>tNorm(r.cls)===tNorm(cls));if(same)return tOpen(same.room);
+ tStop();TR={room:uid(6),cls,start:Date.now(),rows:{},order:[],sort:null};lsSet(T_CUR,TR.room);tSave();tShowLive()}
 function tNewRoom(){const old=TR.room;lsDel(T_ROOM(old));TR.room=uid(6);lsSet(T_CUR,TR.room);tSave();$("#tlinkbox").value=tLink();$("#ttaken").classList.add("hide");tTaken=0;tListen()}
-function tClearAll(note){clearTimeout(tTimer);try{if(tPeer)tPeer.destroy()}catch(e){}tPeer=null;
- try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf("ss-t-")===0)localStorage.removeItem(k)}}catch(e){}
- TR=null;$("#tlive").classList.add("hide");$("#tsetup").classList.remove("hide");$("#tclass").value="";$("#tconfirm").classList.add("hide");$("#texp").classList.toggle("hide",!note)}
-function tExpired(){return TR&&Date.now()-TR.start>=DAY}
+function tClearClass(){if(!TR)return;lsDel(T_ROOM(TR.room));$("#tconfirm").classList.add("hide");tBack()}
 function tCSV(){const q=v=>{v=String(v==null?"":v);if(/^[=+\-@]/.test(v)&&!/^-?[\d$.,]+$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
  const head=["Name","Class"].concat(COLS_T.slice(1).map(c=>c.label));
  const lines=[head.map(q).join(",")].concat(sortedKeys().map(k=>{const r=TR.rows[k].row;return [r.names,r.cls||TR.cls].concat(COLS_T.slice(1).map(c=>{if(c.k==="status")return (STATUS_TXT[r.status]||"").replace("✓ ","");return cellText(c,r)})).map(q).join(",")}));
  const d=new Date(),dd=String(d.getDate()).padStart(2,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+d.getFullYear();
  const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=TASKNAME+" - "+TR.cls+" - "+dd+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function teacherInit(){document.body.classList.add("teacher");$("#teacher").classList.remove("hide");
- let note=false;const cur=lsGet(T_CUR);if(cur){TR=lsGet(T_ROOM(cur));if(!TR||!TR.start){TR=null;lsDel(T_CUR)}else if(tExpired()){tClearAll(true);note=true}}
- try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf("ss-t-room-")===0){const v=lsGet(k);if(!v||!v.start||Date.now()-v.start>=DAY||!TR||v.room!==TR.room){localStorage.removeItem(k);if(v&&v.start&&Date.now()-v.start>=DAY)note=true}}}}catch(e){}
- $("#texp").classList.toggle("hide",!note);
+ const cur=lsGet(T_CUR);if(cur){TR=lsGet(T_ROOM(cur));if(!TR||!TR.start||!TR.rows){TR=null;lsDel(T_CUR)}}
  $("#tgo").onclick=tStart;$("#tclass").oninput=()=>$("#tclass").classList.remove("pulse");$("#tclass").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();tStart()}};
  $("#tcopy").onclick=async()=>{const v=$("#tlinkbox").value;let ok=false;try{await navigator.clipboard.writeText(v);ok=true}catch(e){try{$("#tlinkbox").select();ok=document.execCommand("copy")}catch(e2){}}$("#tcopy").textContent=ok?"Copied ✓":"Copy";setTimeout(()=>$("#tcopy").textContent="Copy",2000)};
- $("#tnewroom").onclick=tNewRoom;$("#tdl").onclick=tCSV;$("#tprint").onclick=()=>window.print();
- $("#tclear").onclick=()=>{$("#tconfirm").classList.remove("hide");$("#tno").focus()};$("#tno").onclick=()=>$("#tconfirm").classList.add("hide");$("#tyes").onclick=()=>tClearAll(false);
- setInterval(()=>{if(tExpired())tClearAll(true)},60000);
- if(TR)tShowLive();else $("#tclass").focus()}
+ $("#tnewroom").onclick=tNewRoom;$("#tdl").onclick=tCSV;$("#tprint").onclick=()=>window.print();$("#tback").onclick=tBack;
+ $("#tclear").onclick=()=>{$("#tconfirm").classList.remove("hide");$("#tno").focus()};$("#tno").onclick=()=>$("#tconfirm").classList.add("hide");$("#tyes").onclick=tClearClass;
+ if(TR)tShowLive();else{tListClasses();$("#tclass").focus()}}
 
 /* ===================== CALCULATOR ===================== */
 (function(){const keys=["7","8","9","÷","4","5","6","×","1","2","3","−","0",".","⌫","+","C","(",")","="];let expr="";const d=$("#cdisp");
