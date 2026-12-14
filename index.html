@@ -188,6 +188,9 @@ body.teacher{background:linear-gradient(180deg,var(--sky1) 0%,#d9f0ff 35%,var(--
 .tclassbtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .tclassbtn b{font-size:1.15rem}
 .tclassbtn span{color:var(--muted);font-weight:700}
+#ttable td.badname,#ttable td.namecol.badname{background:#c62828!important;color:#fff;font-weight:800}
+.bootbtn{font:inherit;font-size:.78rem;font-weight:800;padding:3px 9px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+.bootbtn:hover,.bootbtn:focus-visible{background:var(--bad)}
 .tconfirm{background:var(--bad);border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:700}
 @media (max-width:640px){#tlive .tbtns .btn{padding:9px 14px}#ttable{font-size:.82rem}}
 @media print{@page{size:A4 landscape;margin:8mm}
@@ -427,6 +430,20 @@ const PRESETS=[
 function presetAvatar(i){return Object.assign({skin:2,eyes:0,brows:0,nose:1,mouth:0,hair:0,hairc:1,top:0,topc:0,bottom:0,botc:0,shoes:0,shoec:0,eyewear:0,headwear:0,facial:0,earrings:0,freckles:0},PRESETS[i][2])}
 const CPU_NAMES=["Jay","Mia","Sam","Ari","Kai","Zoe","Tom","Lily","Max","Ruby"];
 
+// ---- name check: flags rude or offensive words (also disguised spellings) ----
+const BAD_SUB=["fuck","fuk","fck","phuck","fuq","shit","cunt","bitch","biatch","bastard","wank","twat","slut","whore","dildo","penis","peen","vagina","pussy","boob","tits","titties","cock","nigg","nigga","niga","faggot","fagot","retard","nazi","hitler","rapist","porn","sexy","horny","arsehole","asshole","jackass","dumbass","smartass","badass","fatass","dipshit","piss","poop","fart","crap","bollock","tosser","bellend","skank","tranny","lesbo","dickhead","bullsh","motherf","milf","nipple","condom","orgasm","jizz","semen","scrotum","testicle","weiner","wiener","ballsack","nutsack","douche","sucks","suck","stfu","wtf","kys","killyour","gaylord","hoebag","thot","pedo","incest","boner","erect","assface","asswipe","asshat","buttface","buttface"];
+const BAD_WORD=["ass","arse","dick","hoe","ho","cum","sex","poo","bum","butt","gay","fag","fags","spaz","rape","anal","anus","damn","knob","prick","slag","coon","chink","paki","homo","kill","die","dead","idiot","dumb","stupid","loser","ugly","fat","nob","tit","willy","balls","nuts","pee","wee","turd","bogan","noob","sus","yourmum","urmum","yomama","69","420"];
+const NAME_OK=["kshitij","shitij","dickson","hancock","cassandra","cassidy","cassie","titus","analise","analisa","assad","assunta","shiitake","dickinson","peacock","cockburn","hitchcock","woodcock","alcock","babcock","wilcox","pennis","bastardo"];
+function nameNorm(s){return String(s||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[0@4]/g,m=>m==="0"?"o":"a").replace(/[1!|]/g,"i").replace(/3/g,"e").replace(/[5$]/g,"s").replace(/7/g,"t").replace(/8/g,"b")}
+function badName(raw){const s=String(raw||"");if(!s.trim())return false;
+ const low=s.toLowerCase();if(/69|420|666/.test(low.replace(/\s/g,"")))return true;
+ const n=nameNorm(s),letters=n.replace(/[^a-z]/g,""),coll=letters.replace(/(.)\1+/g,"$1");
+ if(NAME_OK.includes(letters))return false;
+ for(const w of BAD_SUB){const ww=w.replace(/[^a-z]/g,"");if(letters.includes(ww)||(!/(.)\1/.test(ww)&&coll.includes(ww)))return true}
+ const toks=n.split(/[^a-z]+/).filter(Boolean);
+ for(const t of toks.concat([letters])){const tc=t.replace(/(.)\1+/g,"$1");if(BAD_WORD.includes(t)||BAD_WORD.includes(tc))return true}
+ return false}
+
 /* ===================== LIVE CONNECTION (student side) ===================== */
 const TASK="sunny-street",TASKNAME="Sunny Street";
 const QS=new URLSearchParams(location.search);
@@ -457,7 +474,7 @@ function stPost(d){const m=fbMsg(d);return m?fbReq("POST",ROOM+"/in",m):Promise.
 async function flush(){const o=outbox();for(const k in o){const due=!sentAt[k]||Date.now()-sentAt[k]>8000||sentAt[k]<o[k].t;if(!due)continue;sentAt[k]=Date.now();try{await stPost({type:"upd",dev:DEV,row:o[k].row,t:o[k].t})}catch(e){}}}
 function updSend(){const n=Object.keys(outbox()).length;const t=!everSent?"":n?"Waiting for your teacher's screen. Keep this page open…":"Sent to your teacher ✓";
  document.querySelectorAll(".sendst").forEach(el=>{el.textContent=t;el.classList.toggle("wait",!!n);el.classList.toggle("hide",!t)})}
-function onData(d){if(!d||d.type!=="ack")return;const o=outbox();if(o[d.key]&&o[d.key].t<=d.t){delete o[d.key];lsSet(OBK,o)}updSend()}
+function onData(d){if(d&&d.type==="boot"){if(ATT&&d.key===ATT.key)doBoot();return}if(!d||d.type!=="ack")return;const o=outbox();if(o[d.key]&&o[d.key].t<=d.t){delete o[d.key];lsSet(OBK,o)}updSend()}
 // check for replies from the teacher's screen (only while something is waiting)
 async function stPoll(){let got;try{got=await fbReq("GET",ROOM+"/out/"+DEV)}catch(e){return}
  if(!got||typeof got!=="object")return;
@@ -466,6 +483,13 @@ async function stTick(){if(!IS_STUDENT||stBusy)return;if(!Object.keys(outbox()).
  stBusy=true;try{await flush();await stPoll()}finally{stBusy=false}}
 function connect(){if(!IS_STUDENT)return;stTick()}
 setInterval(stTick,2000);
+// while a game is open, check every 5 s for a message from the teacher (e.g. a boot)
+setInterval(()=>{if(!IS_STUDENT||!ATT||stBusy||Object.keys(outbox()).length)return;stBusy=true;stPoll().finally(()=>{stBusy=false})},5000);
+function doBoot(){if(!ATT)return;GEN++;CHOICE_LOCK=null;clearInterval(buildTimer);buildTimer=null;
+ document.querySelectorAll(".tourdim,.tourbub,.toast,#endask").forEach(x=>x.remove());$("#calc").classList.remove("open","spot");$("#calcbtn").classList.remove("spot");
+ const o=outbox();delete o[ATT.key];lsSet(OBK,o);lsDel(CURK);
+ const play=S?S.play:ATT.play,avs=S?S.avs:null;if(S)S.done=true;ATT=null;stopGameClock();
+ $("#top").classList.add("hide");$("#calcbtn").classList.add("hide");updSend();who(play,{avs})}
 function stagePct(i){const s=S&&S.scores[i];return s&&s.of?r2(s.got/s.of):null}
 function overallPct(){if(!S)return null;const got=S.scores.reduce((a,s)=>a+s.got,0)+(S.finalAns?S.finalAns.score:0),of=S.scores.reduce((a,s)=>a+s.of,0)+(S.finalAns?1:0);return of?r2(got/of):null}
 function rowData(){const done=ATT.status!=="progress";
@@ -724,12 +748,14 @@ async function howItWorks(play){clear();
  const c=card('<span class="tag teal">'+(play==="Pairs"?"🧑‍🤝‍🧑 Pairs":"🧍 Solo")+'</span><div class="rv"><h2 style="margin-top:.4em">How it works</h2><ul class="list"><li>⏱️ You have <b>4 minutes</b> to build your avatar.</li><li>🗺️ Walk to <b>6 places</b> and make money choices.</li><li>🧮 Use the <b>calculator</b> in the corner.</li><li>💸 <b>4 tries</b> per question. Right first time = no fine. Then <b>$100</b>, <b>$250</b>, <b>$400</b> or <b>$1,000</b> if you never get it.</li><li>🧹 Do your <b>chores</b>. Skipping them costs money!</li><li>🫙 At the end, work out your <b>final savings</b>.</li><li>⚠️ Play in one go and don\'t close the tab!</li></ul></div><div class="row hide" id="hw"><button class="btn white" id="hwb">⬅ Back</button><button class="btn teal" id="gotit">Got it ➜</button></div>');
  await revealWords(c.querySelector(".rv"));
  const r=$("#hw");r.classList.remove("hide");r.classList.add("fadein");$("#hwb").onclick=startScreen;$("#gotit").onclick=()=>who(play);setTimeout(()=>{const g=$("#gotit");if(g)g.focus({preventScroll:true})},100)}
-function who(play){clear();const two=play==="Pairs";
- const c=card('<h2>'+(two?"Who's playing?":"Who are you?")+'</h2><div class="row"><label>'+(two?"Player 1 first name":"First name")+'<br><input type="text" id="n1" autocomplete="off" maxlength="20"></label>'+(two?'<label>Player 2 first name<br><input type="text" id="n2" autocomplete="off" maxlength="20"></label>':"")+(LINKCLS?'<span class="pill" style="align-self:center">Class: '+esc(LINKCLS)+'</span>':'<label>Class<br><input type="text" id="cl" placeholder="Year.Class (e.g. 10.6)" autocomplete="off" maxlength="12" style="width:200px"></label>')+'</div><p></p><div class="row"><button class="btn white" id="back">⬅ Back</button><button class="btn" id="go" disabled>Next ➜</button> <span id="msg" class="muted"></span></div>');
+function who(play,boot){clear();const two=play==="Pairs";
+ const c=card((boot?'<div class="fb bad bootmsg" style="margin:0 0 12px">🚫 <b>Your teacher has asked you to start again.</b> Please type your first name only. No nicknames and no made-up names.</div>':'')+'<h2>'+(two?"Who's playing?":"Who are you?")+'</h2><div class="row"><label>'+(two?"Player 1 first name":"First name")+'<br><input type="text" id="n1" autocomplete="off" maxlength="20"></label>'+(two?'<label>Player 2 first name<br><input type="text" id="n2" autocomplete="off" maxlength="20"></label>':"")+(LINKCLS?'<span class="pill" style="align-self:center">Class: '+esc(LINKCLS)+'</span>':'<label>Class<br><input type="text" id="cl" placeholder="Year.Class (e.g. 10.6)" autocomplete="off" maxlength="12" style="width:200px"></label>')+'</div><p></p><div class="row"><button class="btn white" id="back">⬅ Back</button><button class="btn" id="go" disabled>Next ➜</button> <span id="msg" class="muted"></span></div>');
  const ins=[...c.querySelectorAll("input")],go=$("#go");const upd=()=>go.disabled=!ins.every(i=>i.value.trim());ins.forEach(i=>{i.oninput=upd;i.onkeydown=e=>{if(e.key==="Enter"&&!go.disabled){e.preventDefault();go.click()}}});ins[0].focus();
- $("#back").onclick=startScreen;
+ $("#back").onclick=startScreen;if(boot)$("#back").classList.add("hide");
  go.onclick=async()=>{go.disabled=true;
   const names=[$("#n1").value.trim()].concat(two?[$("#n2").value.trim()]:[]),cls=LINKCLS||$("#cl").value.trim();
+  if(names.some(badName)){go.disabled=false;$("#msg").innerHTML='<b style="color:#b3261e">Please use your real first name only. No nicknames or rude words.</b>';ins.forEach(i=>{i.classList.toggle("pulse",badName(i.value))});return}
+  if(boot&&boot.avs&&boot.avs.length===names.length){newAttempt(names,cls,play);S=fresh(play,names,cls,boot.avs.map(a=>Object.assign({},a)));W=makeWorld(S.seed);startGameClock();save();meet();return}
   newAttempt(names,cls,play);save();
   draftAv=names.map(()=>randomAvatar());draftTouched=names.map(()=>({}));
   buildEnd=Date.now()+BUILD_MS;clearInterval(buildTimer);buildTimer=setInterval(()=>tickBuild(play,names,cls),500);
@@ -1114,11 +1140,18 @@ function sortedKeys(){const keys=TR.order.filter(k=>TR.rows[k]);const s=TR.sort;
   return va!==vb?(va<vb?-1:1)*s.dir:idx[a]-idx[b]})}
 function tCounts(tr){tr=tr||TR;const who=new Set(),fin=new Set();Object.values(tr.rows).forEach(({row:r})=>{const id=r.dev+"|"+String(r.names).toLowerCase();who.add(id);if(r.status==="finished"||r.status==="ended")fin.add(id)});return [who.size,fin.size]}
 function tRender(){if(!TR)return;const [j,f]=tCounts();$("#tcount").textContent=j+" joined · "+f+" finished";
- const head='<tr>'+COLS_T.map((c,i)=>{const s=TR.sort&&TR.sort.col===c.k?TR.sort.dir:0;return '<th'+(i===0?' class="namecol"':'')+' aria-sort="'+(s===1?"ascending":s===-1?"descending":"none")+'"><button class="sortbtn" data-k="'+c.k+'">'+c.label+' <span class="arr'+(s?"":" faint")+'" aria-hidden="true">'+(s===1?"▲":s===-1?"▼":"↕")+'</span></button></th>'}).join("")+'</tr>';
+ const head='<tr>'+COLS_T.map((c,i)=>{const s=TR.sort&&TR.sort.col===c.k?TR.sort.dir:0;return '<th'+(i===0?' class="namecol"':'')+' aria-sort="'+(s===1?"ascending":s===-1?"descending":"none")+'"><button class="sortbtn" data-k="'+c.k+'">'+c.label+' <span class="arr'+(s?"":" faint")+'" aria-hidden="true">'+(s===1?"▲":s===-1?"▼":"↕")+'</span></button></th>'}).join("")+'<th class="noprint">Boot</th></tr>';
  const keys=sortedKeys();
- const body=keys.length?keys.map(k=>{const r=TR.rows[k].row;return '<tr>'+COLS_T.map((c,i)=>{const t=cellText(c,r),b=cellBand(c,r);return '<td class="'+(i===0?"namecol ":"")+(b?"b"+b:"")+(t==="not done"?" nd":"")+(c.k==="status"?" stat":"")+'">'+esc(t)+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+COLS_T.length+'" class="empty">No students yet. They appear here as soon as they start.</td></tr>';
+ const body=keys.length?keys.map(k=>{const r=TR.rows[k].row;return '<tr>'+COLS_T.map((c,i)=>{const t=cellText(c,r),b=cellBand(c,r);const bad=i===0&&badName(r.names);return '<td class="'+(i===0?"namecol ":"")+(bad?"badname ":"")+(b?"b"+b:"")+(t==="not done"?" nd":"")+(c.k==="status"?" stat":"")+'"'+(bad?' title="Rude or inappropriate name"':'')+'>'+(bad?"⚠️ ":"")+esc(t)+'</td>'}).join("")+'<td class="noprint"><button class="bootbtn" data-k="'+esc(k)+'">Boot</button></td></tr>'}).join(""):'<tr><td colspan="'+(COLS_T.length+1)+'" class="empty">No students yet. They appear here as soon as they start.</td></tr>';
  $("#ttable").innerHTML='<thead>'+head+'</thead><tbody>'+body+'</tbody>';
+ $("#ttable").querySelectorAll(".bootbtn").forEach(b=>b.onclick=()=>tAskBoot(b.dataset.k));
  $("#ttable").querySelectorAll(".sortbtn").forEach(b=>b.onclick=()=>{const k=b.dataset.k;TR.sort=TR.sort&&TR.sort.col===k?{col:k,dir:-TR.sort.dir}:{col:k,dir:1};tSave();tRender()})}
+function tAskBoot(k){const e=TR&&TR.rows[k];if(!e||$("#bootask"))return;const nm=e.row.names||"this student";
+ const d=document.createElement("div");d.className="modalbg";d.id="bootask";d.innerHTML='<div class="card modal" role="dialog" aria-modal="true" aria-labelledby="bootq"><h2 id="bootq">Boot '+esc(nm)+'?</h2><p class="story">They will start again with their real first name. This row will be removed.</p><div class="row"><button class="btn" id="bootyes">Yes, boot</button><button class="btn white" id="bootno">Cancel</button></div></div>';
+ document.body.appendChild(d);$("#bootno").focus();$("#bootno").onclick=()=>d.remove();$("#bootyes").onclick=()=>{d.remove();tBoot(k)};d.addEventListener("keydown",ev=>{if(ev.key==="Escape")d.remove()})}
+function tBoot(k){const e=TR&&TR.rows[k];if(!e)return;const r=e.row,room=TR.room;TR.booted=TR.booted||{};TR.booted[k]=1;delete TR.rows[k];TR.order=TR.order.filter(x=>x!==k);tSave();tRender();
+ if(!/^[A-Z2-9]{10}$/.test(r.dev))return;const m=fbMsg({type:"boot",key:k,t:Date.now()});let n=0;
+ const send=()=>tAuth().then(tok=>fbReq("POST",room+"/out/"+r.dev,m,tok)).catch(()=>{if(++n<12)setTimeout(send,5000)});send()}
 function tConn(state){const el=$("#tconn");el.className="conn "+state;el.className="conn "+(state==="taken"?"off":state);el.textContent=state==="live"?"● Live: students can join":state==="wait"?"● Connecting…":state==="taken"?"● Not connected: this class's link is open in another browser or laptop":"● Can't reach Firebase. Check the internet connection; this page keeps trying."}
 function tStore(row,t){if(!row||typeof row!=="object"||!row.key)return;const k=String(row.key).slice(0,40);
  const clean={key:k,dev:String(row.dev||"").slice(0,20),names:String(row.names||"").slice(0,45),cls:String(row.cls||"").slice(0,12),play:row.play==="Pairs"?"Pairs":"Solo",
@@ -1127,7 +1160,7 @@ function tStore(row,t){if(!row||typeof row!=="object"||!row.key)return;const k=S
   overall:typeof row.overall==="number"&&isFinite(row.overall)?Math.max(0,Math.min(1,row.overall)):null,
   savings:typeof row.savings==="number"&&isFinite(row.savings)?row.savings:null,ending:ENDINGS.includes(row.ending)?row.ending:null,
   status:STATUS_ORDER.hasOwnProperty(row.status)?row.status:"progress",joined:Number(row.joined)||Date.now(),submitted:Number(row.submitted)||null};
- const old=TR.rows[k];if(old&&old.t>t)return;if(!old){if(TR.order.length>=600)return;TR.order.push(k)}
+ if(TR.booted&&TR.booted[k])return;const old=TR.rows[k];if(old&&old.t>t)return;if(!old){if(TR.order.length>=600)return;TR.order.push(k)}
  TR.rows[k]={row:clean,t};tSave();tRender()}
 function tLink(){return location.href.split("?")[0].split("#")[0]+"?room="+TR.room+"&class="+encodeURIComponent(TR.cls)}
 // Firebase: this laptop signs in anonymously (no account needed) so only it can read and delete its class's results.
